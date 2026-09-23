@@ -20,8 +20,8 @@ export const commitMetadataJsonSchema = z.object({
   libraries: z.array(z.object({ name: z.string(), version: z.string() })),
   author: z.string().optional(),
 })
-
 export type CommitMetadataJson = z.infer<typeof commitMetadataJsonSchema>
+
 export class CommitMetadata implements CommitMetadataInterface<CommitMetadataJson> {
   static parse(data: CommitMetadataJson) {
     const { editorVersion, libraries, author } =
