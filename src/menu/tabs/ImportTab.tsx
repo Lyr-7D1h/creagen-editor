@@ -57,7 +57,7 @@ export function ImportTab() {
 
         setMessage({
           type: 'success',
-          text: `Exported ${data.commits?.length ?? 0} commits, ${data.blobs?.length ?? 0} blobs and deltas and ${data.bookmarks?.length ?? 0} bookmarks`,
+          text: `Exported ${data.commits?.length ?? 0} commits, ${data.sketches?.length ?? 0} sketches and ${data.blobs?.length ?? 0} blobs and deltas and ${data.bookmarks?.length ?? 0} bookmarks`,
         })
       })
       .catch((error) => {

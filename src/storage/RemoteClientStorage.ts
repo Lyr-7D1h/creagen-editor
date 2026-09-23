@@ -274,15 +274,23 @@ export class RemoteClientStorage implements ClientStorage {
   async export(opts: ExportOptions) {
     const promises = []
     if (opts.sketches) {
-      opts.bookmarks = false
       const bookmarks = this.versie.getAllBookmarks()
       promises.push(
         (async () => {
-          const sketches = (
-            await Promise.all(
-              bookmarks.map((b) => this.versie.checkout(b.commit)),
-            )
-          ).map((r) => r.getOrThrow())
+          const sketches = await Promise.all(
+            bookmarks.map((bookmark) =>
+              (async () => {
+                const { commit, data } = (
+                  await this.versie.checkout(bookmark.commit)
+                ).getOrThrow()
+                return {
+                  bookmark,
+                  commit,
+                  data,
+                }
+              })(),
+            ),
+          )
           return { sketches } as Export
         })(),
       )
