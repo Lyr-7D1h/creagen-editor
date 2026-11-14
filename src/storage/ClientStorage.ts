@@ -1,5 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { Bookmark, ExportOptions, Versie } from 'versie'
+import type {
+  Bookmark,
+  Checkout,
+  Versie,
+  ExportOptions as VersieExportOptions,
+} from 'versie'
 import type { CommitMetadata } from '../creagen-editor/CommitMetadata'
 import type { CustomKeybinding } from '../creagen-editor/keybindings'
 
@@ -16,10 +21,14 @@ export interface Export {
     key: string
     value: any
   }>
+  sketches?: Array<Checkout<CommitMetadata>>
   blobs?: Array<{
     key: string
     value: any
   }>
+}
+export interface ExportOptions extends VersieExportOptions {
+  sketches?: boolean
 }
 export interface ClientStorage {
   readonly versie: Versie<CommitMetadata>
@@ -38,7 +47,7 @@ export interface ClientStorage {
   ): Promise<Bookmark | null>
 
   import(data: Export): Promise<void>
-  export(opts?: ExportOptions): Promise<Export>
+  export(opts: ExportOptions): Promise<Export>
 
   /** Login, returning a string if it failed with the error message */
   login(

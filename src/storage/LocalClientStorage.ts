@@ -1,10 +1,10 @@
-import type { Bookmark, ExportOptions } from 'versie'
+import type { Bookmark } from 'versie'
 import { IndexDBStorage, Versie } from 'versie'
 import { CommitMetadata } from '../creagen-editor/CommitMetadata'
 import type { CustomKeybinding } from '../creagen-editor/keybindings'
 import { logger } from '../logs/logger'
 import type { JwtPayload } from '../user/jwt'
-import type { ClientStorage, Export } from './ClientStorage'
+import type { ClientStorage, Export, ExportOptions } from './ClientStorage'
 import { localStorage } from './LocalStorage'
 
 /** Entry point for fetching all data */
@@ -76,7 +76,7 @@ export class LocalClientStorage implements ClientStorage {
   import(data: Export) {
     return this.indexdb.import(data)
   }
-  export(opts?: ExportOptions) {
+  export(opts: ExportOptions) {
     return this.indexdb.export(opts)
   }
 }

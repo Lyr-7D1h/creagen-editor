@@ -20,6 +20,7 @@ export function ImportTab() {
   const [isImporting, setIsImporting] = useState(false)
   const [exportOptions, setExportOptions] = useState({
     commits: true,
+    sketches: creagenEditor.storage.remote,
     // In remote mode blobs are stored on the server and can't be exported
     blobs: !creagenEditor.storage.remote,
     bookmarks: true,
@@ -136,9 +137,25 @@ export function ImportTab() {
                 }
               />
             }
-            label="Commits"
+            label="Raw commit data"
           />
-          {!creagenEditor.storage.remote && (
+          {creagenEditor.storage.remote ? (
+            <FormControlLabel
+              control={
+                <Checkbox
+                  size="small"
+                  checked={exportOptions.sketches}
+                  onChange={(e) =>
+                    setExportOptions((prev) => ({
+                      ...prev,
+                      sketches: e.target.checked,
+                    }))
+                  }
+                />
+              }
+              label="Sketches"
+            />
+          ) : (
             <FormControlLabel
               control={
                 <Checkbox

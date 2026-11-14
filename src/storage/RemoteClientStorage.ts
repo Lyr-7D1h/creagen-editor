@@ -1,10 +1,5 @@
 import { decode } from '@msgpack/msgpack'
-import type {
-  CommitHash,
-  DeltizedBlob,
-  ExportOptions,
-  IndexDBStorage,
-} from 'versie'
+import type { CommitHash, DeltizedBlob, IndexDBStorage } from 'versie'
 import {
   blobHashSchema,
   Bookmark,
@@ -30,7 +25,7 @@ import {
   type User,
 } from '../remote/remoteClient'
 import { promptLogin } from '../user/promptLogin'
-import type { ClientStorage, Export } from './ClientStorage'
+import type { ClientStorage, Export, ExportOptions } from './ClientStorage'
 import { localStorage } from './LocalStorage'
 import { RemoteVersieStorage } from './RemoteVersieStorage'
 
@@ -235,7 +230,7 @@ export class RemoteClientStorage implements ClientStorage {
     return res.keybindings as CustomKeybinding[]
   }
 
-  /** Load a bookmark from a user into the vcs storage and return the bookmark */
+  /** Get a bookmark from any user and save it locally */
   async getUserBookmark(
     bookmarkName: string,
     /** If not username given checkout the bookmark of current user */
@@ -276,7 +271,26 @@ export class RemoteClientStorage implements ClientStorage {
   }
 
   /// NOTE: using local db because all commits get synced locally on login
-  export(opts?: ExportOptions) {
-    return this.indexdb.export(opts)
+  async export(opts: ExportOptions) {
+    const promises = []
+    if (opts.sketches) {
+      opts.bookmarks = false
+      const bookmarks = this.versie.getAllBookmarks()
+      promises.push(
+        (async () => {
+          const sketches = (
+            await Promise.all(
+              bookmarks.map((b) => this.versie.checkout(b.commit)),
+            )
+          ).map((r) => r.getOrThrow())
+          return { sketches } as Export
+        })(),
+      )
+    }
+    promises.push(this.indexdb.export(opts))
+    return (await Promise.all(promises)).reduce(
+      (a, r) => ({ ...a, ...r }),
+      {},
+    ) as Export
   }
 }
