@@ -7,6 +7,7 @@ import type {
   BookmarkNotFoundError,
   Commit,
   CommitHash,
+  ExportOptions,
   IndexdbImport,
   InvalidBookmarkNameError,
   ParseError,
@@ -599,8 +600,8 @@ export class CreagenEditor {
     return this.storage.import(validated)
   }
 
-  export() {
-    return this.storage.export()
+  export(opts: ExportOptions) {
+    return this.storage.export(opts)
   }
 
   get head() {

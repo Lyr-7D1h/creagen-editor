@@ -1,9 +1,25 @@
-import type { Bookmark, IndexdbImport, Versie } from 'versie'
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Bookmark, ExportOptions, Versie } from 'versie'
 import type { CommitMetadata } from '../creagen-editor/CommitMetadata'
 import type { CustomKeybinding } from '../creagen-editor/keybindings'
 
 export interface User {
   username: string
+}
+export interface Export {
+  version: number
+  bookmarks?: Array<{
+    key: string
+    value: any
+  }>
+  commits?: Array<{
+    key: string
+    value: any
+  }>
+  blobs?: Array<{
+    key: string
+    value: any
+  }>
 }
 export interface ClientStorage {
   readonly versie: Versie<CommitMetadata>
@@ -21,8 +37,8 @@ export interface ClientStorage {
     username?: string,
   ): Promise<Bookmark | null>
 
-  import(data: IndexdbImport): Promise<void>
-  export(): Promise<IndexdbImport>
+  import(data: Export): Promise<void>
+  export(opts?: ExportOptions): Promise<Export>
 
   /** Login, returning a string if it failed with the error message */
   login(

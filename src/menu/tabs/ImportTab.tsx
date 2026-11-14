@@ -1,7 +1,16 @@
-import { Box, Button, Typography, Alert, Stack } from '@mui/material'
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  FormControlLabel,
+  FormGroup,
+  Stack,
+  Typography,
+} from '@mui/material'
 import { Download, Upload } from 'lucide-react'
-import type React from 'react';
-import { useState, useRef } from 'react'
+import type React from 'react'
+import { useRef, useState } from 'react'
 import { useCreagenEditor } from '../../creagen-editor/CreagenContext'
 import { logger } from '../../logs/logger'
 
@@ -9,17 +18,26 @@ export function ImportTab() {
   const creagenEditor = useCreagenEditor()
   const [isExporting, setIsExporting] = useState(false)
   const [isImporting, setIsImporting] = useState(false)
+  const [exportOptions, setExportOptions] = useState({
+    commits: true,
+    // In remote mode blobs are stored on the server and can't be exported
+    blobs: !creagenEditor.storage.remote,
+    bookmarks: true,
+  })
   const [message, setMessage] = useState<{
     type: 'success' | 'error' | 'info'
     text: string
   } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  const nothingSelected =
+    !exportOptions.commits && !exportOptions.blobs && !exportOptions.bookmarks
+
   const handleExport = () => {
     setIsExporting(true)
     setMessage(null)
     creagenEditor
-      .export()
+      .export(exportOptions)
       .then((data) => {
         // Create a JSON blob with the exported data
         const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -38,7 +56,7 @@ export function ImportTab() {
 
         setMessage({
           type: 'success',
-          text: `Exported ${data.commits.length} commits, ${data.blobs.length} blobs and deltas and ${data.bookmarks.length} bookmarks`,
+          text: `Exported ${data.commits?.length ?? 0} commits, ${data.blobs?.length ?? 0} blobs and deltas and ${data.bookmarks?.length ?? 0} bookmarks`,
         })
       })
       .catch((error) => {
@@ -99,53 +117,104 @@ export function ImportTab() {
         Import/Export Data
       </Typography>
 
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Export your commits and blobs, <b>not bookmarks</b> to a JSON file, or
-        import previously exported data.
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        Choose what to include in the JSON export.
       </Typography>
 
       <Stack spacing={2}>
+        <FormGroup row>
+          <FormControlLabel
+            control={
+              <Checkbox
+                size="small"
+                checked={exportOptions.commits}
+                onChange={(e) =>
+                  setExportOptions((prev) => ({
+                    ...prev,
+                    commits: e.target.checked,
+                  }))
+                }
+              />
+            }
+            label="Commits"
+          />
+          {!creagenEditor.storage.remote && (
+            <FormControlLabel
+              control={
+                <Checkbox
+                  size="small"
+                  checked={exportOptions.blobs}
+                  onChange={(e) =>
+                    setExportOptions((prev) => ({
+                      ...prev,
+                      blobs: e.target.checked,
+                    }))
+                  }
+                />
+              }
+              label="Blobs and deltas"
+            />
+          )}
+          <FormControlLabel
+            control={
+              <Checkbox
+                size="small"
+                checked={exportOptions.bookmarks}
+                onChange={(e) =>
+                  setExportOptions((prev) => ({
+                    ...prev,
+                    bookmarks: e.target.checked,
+                  }))
+                }
+              />
+            }
+            label="Bookmarks"
+          />
+        </FormGroup>
+
         <Button
           variant="contained"
-          startIcon={<Download  />}
+          startIcon={<Download />}
           onClick={handleExport}
-          disabled={isExporting || isImporting}
+          disabled={isExporting || isImporting || nothingSelected}
           fullWidth
         >
           {isExporting ? 'Exporting...' : 'Export Data'}
         </Button>
 
-        <Button
-          variant="outlined"
-          startIcon={<Upload  />}
-          onClick={handleImportClick}
-          disabled={isExporting || isImporting}
-          fullWidth
-        >
-          {isImporting ? 'Importing...' : 'Import Data'}
-        </Button>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json"
-          style={{ display: 'none' }}
-          onChange={handleFileSelected}
-        />
+        {!creagenEditor.storage.remote && (
+          <>
+            <Button
+              variant="outlined"
+              startIcon={<Upload />}
+              onClick={handleImportClick}
+              disabled={isExporting || isImporting}
+              fullWidth
+            >
+              {isImporting ? 'Importing...' : 'Import Data'}
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json"
+              style={{ display: 'none' }}
+              onChange={handleFileSelected}
+            />
+            <Box sx={{ mt: 2 }}>
+              <Typography variant="caption" color="text.secondary">
+                <strong>Note:</strong> Imported commits and blobs will be added
+                to your existing data. Duplicate entries (with the same hash)
+                will be skipped automatically.
+              </Typography>
+            </Box>
+          </>
+        )}
 
         {message && (
           <Alert severity={message.type} onClose={() => setMessage(null)}>
             {message.text}
           </Alert>
         )}
-
-        <Box sx={{ mt: 2 }}>
-          <Typography variant="caption" color="text.secondary">
-            <strong>Note:</strong> Imported commits and blobs will be added to
-            your existing data. Duplicate entries (with the same hash) will be
-            skipped automatically.
-          </Typography>
-        </Box>
       </Stack>
     </Box>
   )

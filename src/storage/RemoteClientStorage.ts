@@ -2,7 +2,7 @@ import { decode } from '@msgpack/msgpack'
 import type {
   CommitHash,
   DeltizedBlob,
-  IndexdbImport,
+  ExportOptions,
   IndexDBStorage,
 } from 'versie'
 import {
@@ -30,7 +30,7 @@ import {
   type User,
 } from '../remote/remoteClient'
 import { promptLogin } from '../user/promptLogin'
-import type { ClientStorage } from './ClientStorage'
+import type { ClientStorage, Export } from './ClientStorage'
 import { localStorage } from './LocalStorage'
 import { RemoteVersieStorage } from './RemoteVersieStorage'
 
@@ -271,11 +271,12 @@ export class RemoteClientStorage implements ClientStorage {
     return res.value
   }
 
-  import(_data: IndexdbImport): Promise<void> {
+  import(_data: Export): Promise<void> {
     throw Error('import unsupported')
   }
 
-  export(): Promise<IndexdbImport> {
-    throw Error('import unsupported')
+  /// NOTE: using local db because all commits get synced locally on login
+  export(opts?: ExportOptions) {
+    return this.indexdb.export(opts)
   }
 }

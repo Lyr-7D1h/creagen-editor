@@ -1,5 +1,13 @@
-import { GitBranch, Settings, BookOpen, Bookmark, GitCommitHorizontal, Keyboard, Upload } from 'lucide-react'
 import { Box, Button, ButtonGroup, Typography } from '@mui/material'
+import {
+  BookOpen,
+  Bookmark,
+  GitBranch,
+  GitCommitHorizontal,
+  Keyboard,
+  Settings,
+  Upload,
+} from 'lucide-react'
 import type React from 'react'
 import type { RefAttributes } from 'react'
 import { useCallback, useEffect, useMemo } from 'react'
@@ -13,7 +21,6 @@ import { DependenciesTab } from './tabs/DependenciesTab'
 import { ImportTab } from './tabs/ImportTab'
 import { KeybindingsTab } from './tabs/KeybindingsTab'
 import { SettingsTab } from './tabs/SettingsTab'
-import { useCreagenEditor } from '../creagen-editor/CreagenContext'
 
 export type MenuProps = {
   width?: string
@@ -29,33 +36,39 @@ interface TabConfig {
 
 const tabs: Record<string, TabConfig> = {
   vcs: {
-    icon: <GitBranch  />,
+    icon: <GitBranch />,
     title: 'Version Control',
   },
   'vcs-bookmarks': {
     title: 'Bookmarks',
     content: <BookmarksTab />,
-    icon: <Bookmark  />,
+    icon: <Bookmark />,
     parent: 'vcs',
   },
   'vcs-commits': {
     title: 'Commits',
     content: <CommitsTab />,
-    icon: <GitCommitHorizontal  />,
+    icon: <GitCommitHorizontal />,
     parent: 'vcs',
   },
   dependencies: {
-    icon: <BookOpen  />,
+    icon: <BookOpen />,
     title: 'Dependencies',
     content: <DependenciesTab />,
   },
   keybinds: {
-    icon: <Keyboard  />,
+    icon: <Keyboard />,
     title: 'Keybindings',
     content: <KeybindingsTab />,
   },
+  'vcs-actions': {
+    title: 'Import/Export',
+    content: <ImportTab />,
+    icon: <Upload />,
+    parent: 'vcs',
+  },
   settings: {
-    icon: <Settings  />,
+    icon: <Settings />,
     title: 'Settings',
     content: <SettingsTab />,
   },
@@ -69,34 +82,29 @@ export function Menu<T>({ ref, width }: MenuProps & RefAttributes<T>) {
     defaultKey,
   )
 
-  const creagenEditor = useCreagenEditor()
-
-  const activeTabs = useMemo<Record<string, TabConfig>>(() => {
-    if (creagenEditor.storage.remote) return tabs
-    return {
-      ...tabs,
-      'vcs-actions': {
-        title: 'Import/Export',
-        content: <ImportTab />,
-        icon: <Upload  />,
-        parent: 'vcs',
-      },
-    }
-  }, [creagenEditor.storage.remote])
-
+  const activeTabs = tabs
   const parentTabs = useMemo(
-    () => Object.entries(activeTabs).filter(([_, c]) => typeof c.parent === 'undefined'),
+    () =>
+      Object.entries(activeTabs).filter(
+        ([_, c]) => typeof c.parent === 'undefined',
+      ),
     [activeTabs],
   )
   const childTabs = useMemo(
-    () => Object.entries(activeTabs).filter(([_, c]) => typeof c.parent !== 'undefined'),
+    () =>
+      Object.entries(activeTabs).filter(
+        ([_, c]) => typeof c.parent !== 'undefined',
+      ),
     [activeTabs],
   )
 
-  const setTab = useCallback((tab: string) => {
-    localStorage.set('menu-view-tab', selectedTabKey)
-    setSelectedTabKey(tab)
-  }, [selectedTabKey, setSelectedTabKey])
+  const setTab = useCallback(
+    (tab: string) => {
+      localStorage.set('menu-view-tab', selectedTabKey)
+      setSelectedTabKey(tab)
+    },
+    [selectedTabKey, setSelectedTabKey],
+  )
 
   // reset in case of invalid key
   useEffect(() => {
@@ -106,7 +114,7 @@ export function Menu<T>({ ref, width }: MenuProps & RefAttributes<T>) {
   }, [activeTabs, selectedTabKey, setSelectedTabKey, setTab])
 
   const selectedTab = activeTabs[selectedTabKey]
-  if (typeof selectedTab === "undefined") return ""
+  if (typeof selectedTab === 'undefined') return ''
 
   return (
     <Box
