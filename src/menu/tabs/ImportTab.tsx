@@ -1,24 +1,24 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Checkbox,
-  FormControlLabel,
-  FormGroup,
-  Stack,
-  Typography,
-} from '@mui/material'
 import { Download, Upload } from 'lucide-react'
 import type React from 'react'
 import { useRef, useState } from 'react'
 import { useCreagenEditor } from '../../creagen-editor/CreagenContext'
 import { logger } from '../../logs/logger'
+import { Alert, type AlertSeverity } from '../../shared/Alert'
+import { Button } from '../../shared/Button'
+import { Checkbox } from '../../shared/Checkbox'
+
+type ExportOptions = {
+  commits: boolean
+  sketches: boolean
+  blobs: boolean
+  bookmarks: boolean
+}
 
 export function ImportTab() {
   const creagenEditor = useCreagenEditor()
   const [isExporting, setIsExporting] = useState(false)
   const [isImporting, setIsImporting] = useState(false)
-  const [exportOptions, setExportOptions] = useState({
+  const [exportOptions, setExportOptions] = useState<ExportOptions>({
     commits: true,
     sketches: creagenEditor.storage.remote,
     // In remote mode blobs are stored on the server and can't be exported
@@ -26,7 +26,7 @@ export function ImportTab() {
     bookmarks: true,
   })
   const [message, setMessage] = useState<{
-    type: 'success' | 'error' | 'info'
+    type: AlertSeverity
     text: string
   } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -34,18 +34,19 @@ export function ImportTab() {
   const nothingSelected =
     !exportOptions.commits && !exportOptions.blobs && !exportOptions.bookmarks
 
+  const toggleOption = (key: keyof ExportOptions) => (checked: boolean) =>
+    setExportOptions((prev) => ({ ...prev, [key]: checked }))
+
   const handleExport = () => {
     setIsExporting(true)
     setMessage(null)
     creagenEditor
       .export(exportOptions)
       .then((data) => {
-        // Create a JSON blob with the exported data
         const blob = new Blob([JSON.stringify(data, null, 2)], {
           type: 'application/json',
         })
 
-        // Create download link
         const url = URL.createObjectURL(blob)
         const link = document.createElement('a')
         link.href = url
@@ -105,134 +106,87 @@ export function ImportTab() {
       })
       .finally(() => {
         setIsImporting(false)
-        // Reset file input
         if (fileInputRef.current) {
           fileInputRef.current.value = ''
         }
       })
   }
 
+  const buttonDisabled = isExporting || isImporting
+
   return (
-    <Box sx={{ padding: 2 }}>
-      <Typography variant="h6" gutterBottom>
+    <div className="space-y-2">
+      <h6 className="text-base font-medium text-(--color-text-primary)">
         Import/Export Data
-      </Typography>
-
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      </h6>
+      <p className="text-sm text-(--color-text-secondary)">
         Choose what to include in the JSON export.
-      </Typography>
+      </p>
 
-      <Stack spacing={2}>
-        <FormGroup row>
-          <FormControlLabel
-            control={
-              <Checkbox
-                size="small"
-                checked={exportOptions.commits}
-                onChange={(e) =>
-                  setExportOptions((prev) => ({
-                    ...prev,
-                    commits: e.target.checked,
-                  }))
-                }
-              />
-            }
-            label="Raw commit data"
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        <Checkbox
+          checked={exportOptions.commits}
+          onChange={toggleOption('commits')}
+          label="Raw commit data"
+        />
+        {creagenEditor.storage.remote ? (
+          <Checkbox
+            checked={exportOptions.sketches}
+            onChange={toggleOption('sketches')}
+            label="Sketches"
           />
-          {creagenEditor.storage.remote ? (
-            <FormControlLabel
-              control={
-                <Checkbox
-                  size="small"
-                  checked={exportOptions.sketches}
-                  onChange={(e) =>
-                    setExportOptions((prev) => ({
-                      ...prev,
-                      sketches: e.target.checked,
-                    }))
-                  }
-                />
-              }
-              label="Sketches"
-            />
-          ) : (
-            <FormControlLabel
-              control={
-                <Checkbox
-                  size="small"
-                  checked={exportOptions.blobs}
-                  onChange={(e) =>
-                    setExportOptions((prev) => ({
-                      ...prev,
-                      blobs: e.target.checked,
-                    }))
-                  }
-                />
-              }
-              label="Blobs and deltas"
-            />
-          )}
-          <FormControlLabel
-            control={
-              <Checkbox
-                size="small"
-                checked={exportOptions.bookmarks}
-                onChange={(e) =>
-                  setExportOptions((prev) => ({
-                    ...prev,
-                    bookmarks: e.target.checked,
-                  }))
-                }
-              />
-            }
-            label="Bookmarks"
+        ) : (
+          <Checkbox
+            checked={exportOptions.blobs}
+            onChange={toggleOption('blobs')}
+            label="Blobs and deltas"
           />
-        </FormGroup>
-
-        <Button
-          variant="contained"
-          startIcon={<Download />}
-          onClick={handleExport}
-          disabled={isExporting || isImporting || nothingSelected}
-          fullWidth
-        >
-          {isExporting ? 'Exporting...' : 'Export Data'}
-        </Button>
-
-        {!creagenEditor.storage.remote && (
-          <>
-            <Button
-              variant="outlined"
-              startIcon={<Upload />}
-              onClick={handleImportClick}
-              disabled={isExporting || isImporting}
-              fullWidth
-            >
-              {isImporting ? 'Importing...' : 'Import Data'}
-            </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json"
-              style={{ display: 'none' }}
-              onChange={handleFileSelected}
-            />
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="caption" color="text.secondary">
-                <strong>Note:</strong> Imported commits and blobs will be added
-                to your existing data. Duplicate entries (with the same hash)
-                will be skipped automatically.
-              </Typography>
-            </Box>
-          </>
         )}
+        <Checkbox
+          checked={exportOptions.bookmarks}
+          onChange={toggleOption('bookmarks')}
+          label="Bookmarks"
+        />
+      </div>
 
-        {message && (
-          <Alert severity={message.type} onClose={() => setMessage(null)}>
-            {message.text}
-          </Alert>
-        )}
-      </Stack>
-    </Box>
+      <Button
+        onClick={handleExport}
+        disabled={buttonDisabled || nothingSelected}
+      >
+        <Download className="size-4" />
+        {isExporting ? 'Exporting...' : 'Export Data'}
+      </Button>
+
+      {!creagenEditor.storage.remote && (
+        <>
+          <Button
+            variant="outlined"
+            onClick={handleImportClick}
+            disabled={buttonDisabled}
+          >
+            <Upload className="size-4" />
+            {isImporting ? 'Importing...' : 'Import Data'}
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json"
+            className="hidden"
+            onChange={handleFileSelected}
+          />
+          <p className="text-xs text-(--color-text-secondary)">
+            <strong>Note:</strong> Imported commits and blobs will be added to
+            your existing data. Duplicate entries (with the same hash) will be
+            skipped automatically.
+          </p>
+        </>
+      )}
+
+      {message && (
+        <Alert severity={message.type} onClose={() => setMessage(null)}>
+          {message.text}
+        </Alert>
+      )}
+    </div>
   )
 }

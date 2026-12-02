@@ -1,4 +1,9 @@
 :root {
+  --color-primary: #3486eb;
+  --color-primary-hover: #2e63c5;
+  --color-primary-fg: #ffffff;
+  --color-icon-success: #2e7d32;
+  --color-bg-success: rgba(46, 125, 50, 0.08);
   --color-icon-error: #d32f2f;
   --color-icon-warn: #e65100;
   --color-icon-info: #71717a;
@@ -16,6 +21,11 @@
 }
 
 [data-theme='dark'] {
+  --color-primary: #3486eb;
+  --color-primary-hover: #2b73d0;
+  --color-primary-fg: #ffffff;
+  --color-icon-success: #66bb6a;
+  --color-bg-success: rgba(76, 175, 80, 0.12);
   --color-icon-error: #f44336;
   --color-icon-warn: #ff9800;
   --color-icon-info: #e4e4e7;
