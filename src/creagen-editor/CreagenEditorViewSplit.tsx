@@ -1,10 +1,7 @@
-import {
-  ChevronUp,
-  Settings,
-} from 'lucide-react'
 import { IconButton, Tooltip } from '@mui/material'
 import { Allotment } from 'allotment'
 import 'allotment/dist/style.css'
+import { ChevronUp, Settings } from 'lucide-react'
 import { useEffect } from 'react'
 import { ControlPanel } from '../control-panel/ControlPanel'
 import { EditorView } from '../editor/EditorView'
@@ -112,7 +109,7 @@ export function CreagenEditorViewSplit() {
                               },
                             }}
                           >
-                            <ChevronUp size={16}  />
+                            <ChevronUp size={16} />
                           </IconButton>
                         </Tooltip>
                       )}
@@ -175,7 +172,7 @@ export function CreagenEditorViewSplit() {
                               },
                             }}
                           >
-                            <Settings size={16}  />
+                            <Settings size={16} />
                           </IconButton>
                         </Tooltip>
                       )}
@@ -223,7 +220,15 @@ export function CreagenEditorViewContentMobile() {
         <SandboxView width={hideAll ? '100svw' : undefined} />
         {!hideAll &&
           (menu ? (
-            <div style={{ position: 'absolute', inset: 0, zIndex: 10 }}>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 10,
+                // Keep the menu's scroll area from leaking into the document scroll
+                overflow: 'hidden',
+              }}
+            >
               <Menu width="100svw" />
               <Actions
                 style={{ position: 'fixed', bottom: 10, right: 10 }}
@@ -239,9 +244,7 @@ export function CreagenEditorViewContentMobile() {
       </div>
 
       {!hideAll && !menu && creagenEditor.params.length > 0 && (
-        <div
-          className="min-h-27.5 max-h-[50vh] overflow-auto border-t border-(--color-border) bg-(--color-surface) p-3 shadow-[0_-6px_18px_rgba(0,0,0,0.06)]"
-        >
+        <div className="min-h-27.5 max-h-[50vh] overflow-auto border-t border-(--color-border) bg-(--color-surface) p-3 shadow-[0_-6px_18px_rgba(0,0,0,0.06)]">
           <ParamsView />
         </div>
       )}

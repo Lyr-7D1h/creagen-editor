@@ -1,4 +1,5 @@
-import { MenuItem, Select, type SelectChangeEvent } from '@mui/material'
+import { Select } from '@ui/Select'
+import type { ChangeEvent } from 'react'
 import { z } from 'zod'
 
 export type ThemeValue = 'system' | 'light' | 'dark'
@@ -40,28 +41,25 @@ export const SETTINGS_CONFIG = {
     type: 'param',
     label: 'Theme',
     render: (value, onChangeFn) => {
-      const handleChange = (e: SelectChangeEvent<ThemeValue>) => {
-        const newValue = e.target.value
-        if (
-          newValue === 'system' ||
-          newValue === 'light' ||
-          newValue === 'dark'
-        ) {
-          onChangeFn?.(newValue)
-        }
-      }
       return (
         <Select<ThemeValue>
           value={value as ThemeValue}
-          onChange={handleChange}
-          size="small"
-          fullWidth
-          variant="outlined"
-        >
-          <MenuItem value="system">System</MenuItem>
-          <MenuItem value="light">Light</MenuItem>
-          <MenuItem value="dark">Dark</MenuItem>
-        </Select>
+          onChange={(e: ChangeEvent<HTMLSelectElement>) => {
+            const newValue = e.target.value
+            if (
+              newValue === 'system' ||
+              newValue === 'light' ||
+              newValue === 'dark'
+            ) {
+              onChangeFn?.(newValue)
+            }
+          }}
+          options={[
+            { value: 'system', label: 'System' },
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
+          ]}
+        />
       )
     },
     validate: (value) => {

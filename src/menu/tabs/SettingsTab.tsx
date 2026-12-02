@@ -1,24 +1,10 @@
-import {
-  ChevronDown,
-  Info,
-} from 'lucide-react'
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Checkbox,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableRow,
-  TextField,
-  Typography,
-} from '@mui/material'
+import { Checkbox } from '@ui/Checkbox'
+import { IconButton } from '@ui/IconButton'
+import { Input } from '@ui/Input'
+import { Tooltip } from '@ui/Tooltip'
+import { ChevronDown, ChevronsDown, ChevronsUp, Info } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useCreagenEditor } from '../../creagen-editor/CreagenContext'
-import { HtmlTooltip } from '../../editor/HtmlTooltip'
 import { logger } from '../../logs/logger'
 import type { ParamSetting } from '../../settings/SettingsConfig'
 import {
@@ -57,9 +43,6 @@ const SECTIONS = Object.values(
   ),
 )
 
-/**
- * Hook that forces re-render whenever any setting changes
- */
 function useForceUpdateOnSettingsChange() {
   const settings = useCreagenEditor().settings
   const [, forceUpdate] = useState({})
@@ -76,152 +59,138 @@ export function SettingsTab() {
   useForceUpdateOnSettingsChange()
   const [hidden, setHidden] = useLocalStorage('menu-settings-hidden', [])
 
+  const allOpen = hidden.length === 0
+
   return (
     <>
+      {SECTIONS.length > 1 ? (
+        <div className="flex justify-end pr-1 pb-1">
+          <IconButton
+            title={allOpen ? 'Collapse all sections' : 'Expand all sections'}
+            aria-label={
+              allOpen ? 'Collapse all sections' : 'Expand all sections'
+            }
+            aria-pressed={allOpen}
+            onClick={() =>
+              setHidden(
+                allOpen ? SECTIONS.map(({ folderKey }) => folderKey) : [],
+              )
+            }
+          >
+            {allOpen ? <ChevronsUp size={20} /> : <ChevronsDown size={20} />}
+          </IconButton>
+        </div>
+      ) : null}
       {SECTIONS.map(({ folderKey, folderEntry, entries }) => (
-        <Accordion
+        <details
           key={folderKey}
-          expanded={!hidden.includes(folderKey)}
-          onChange={() => {
-            if (hidden.includes(folderKey)) {
+          open={!hidden.includes(folderKey)}
+          onToggle={(e) => {
+            const isOpen = (e.target as HTMLDetailsElement).open
+            if (isOpen) {
               setHidden(hidden.filter((k) => k !== folderKey))
             } else {
               setHidden([...hidden, folderKey])
             }
           }}
+          className="group mb-2 overflow-hidden rounded-md border border-(--color-border) bg-(--color-surface) last:mb-0"
         >
-          <AccordionSummary expandIcon={<ChevronDown size={20}  />}>
-            <Typography>{folderEntry.title}</Typography>
-          </AccordionSummary>
-          <AccordionDetails sx={{ padding: 0 }}>
-            <TableContainer component={Paper} elevation={0}>
-              <Table size="small">
-                <TableBody>
-                  {entries.map(([paramKey, entry]) => {
-                    const settingsKey = paramKey as SettingsConfigKey
-                    const value = settings.get(settingsKey)
+          <summary className="flex cursor-pointer select-none items-center justify-between border-b border-(--color-border) bg-(--color-bg-hover) px-2 py-1.5 text-sm font-semibold text-(--color-text-primary) transition-colors hover:brightness-105">
+            <span>{folderEntry.title}</span>
+            <ChevronDown
+              size={20}
+              className="text-(--color-text-secondary) transition-transform group-open:rotate-180"
+            />
+          </summary>
 
-                    if (entry.render) {
-                      return (
-                        <TableRow key={paramKey}>
-                          <TableCell sx={{ border: 0, paddingLeft: 2 }}>
-                            <Typography variant="body2">
-                              {entry.label}
-                            </Typography>
-                          </TableCell>
-                          <TableCell sx={{ border: 0, paddingRight: 2 }}>
-                            {entry.render(value, (newValue) => {
-                              settings.set(
-                                settingsKey,
-                                newValue as SettingsEntryType<
-                                  typeof settingsKey
-                                >,
+          <div>
+            {entries.map(([paramKey, entry]) => {
+              const settingsKey = paramKey as SettingsConfigKey
+              const value = settings.get(settingsKey)
+
+              return (
+                <div
+                  key={paramKey}
+                  className="flex min-h-10 items-center justify-between gap-2 border-t border-(--color-border) px-2 py-1.5"
+                >
+                  <div className="flex items-center gap-0.5">
+                    {entry.details?.length ? (
+                      <Tooltip content={entry.details}>
+                        <span
+                          tabIndex={0}
+                          className="flex cursor-help items-center gap-0.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-(--color-icon-warn)"
+                        >
+                          <span className="text-sm text-(--color-text-primary)">
+                            {entry.label}
+                          </span>
+                          <Info
+                            size={16}
+                            className="shrink-0 text-(--color-text-secondary)"
+                          />
+                        </span>
+                      </Tooltip>
+                    ) : (
+                      <span className="text-sm text-(--color-text-primary)">
+                        {entry.label}
+                      </span>
+                    )}
+                  </div>
+                  <div className="shrink-0">
+                    {entry.render ? (
+                      entry.render(value, (newValue) => {
+                        settings.set(
+                          settingsKey,
+                          newValue as SettingsEntryType<typeof settingsKey>,
+                        )
+                      })
+                    ) : typeof value === 'boolean' ? (
+                      <Checkbox
+                        checked={value}
+                        onChange={(checked) =>
+                          settings.set(settingsKey, checked)
+                        }
+                      />
+                    ) : (
+                      <Input
+                        type={typeof value === 'number' ? 'number' : 'text'}
+                        disabled={entry.readonly}
+                        defaultValue={value}
+                        onChange={(e) => {
+                          let v: number | string
+
+                          if (typeof value === 'number') {
+                            v = Number(e.target.value)
+                            if (Number.isNaN(v)) {
+                              logger.error(
+                                `Invalid number given: ${e.target.value}`,
                               )
-                            })}
-                          </TableCell>
-                        </TableRow>
-                      )
-                    }
+                              return
+                            }
+                          } else {
+                            v = e.target.value
+                          }
 
-                    return (
-                      <TableRow key={paramKey}>
-                        <TableCell sx={{ border: 0, paddingLeft: 2 }}>
-                          <HtmlTooltip
-                            title={entry.details}
-                            arrow
-                            placement="right"
-                            slotProps={{
-                              tooltip: {
-                                sx: {
-                                  maxWidth: 300,
-                                },
-                              },
-                            }}
-                          >
-                            <Typography
-                              variant="body2"
-                              sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 0.5,
-                              }}
-                            >
-                              {entry.label}
-                              {(entry.details?.length ?? 0) > 0 ? (
-                                <Info
-                                  size={16}
-                                  style={{
-                                    color: 'text.secondary',
-                                  }}
+                          if (entry.validate) {
+                            const error = entry.validate(v)
+                            if (typeof error === 'string') {
+                              logger.error(error)
+                              return
+                            }
+                          }
 
-                                />
-                              ) : null}
-                            </Typography>
-                          </HtmlTooltip>
-                        </TableCell>
-                        <TableCell sx={{ border: 0, paddingRight: 2 }}>
-                          {typeof value === 'boolean' ? (
-                            <Checkbox
-                              checked={value}
-                              size="small"
-                              sx={{
-                                '&:hover': {
-                                  backgroundColor: 'transparent',
-                                },
-                              }}
-                              onChange={(e) =>
-                                settings.set(settingsKey, e.target.checked)
-                              }
-                            />
-                          ) : (
-                            <TextField
-                              type={
-                                typeof value === 'number' ? 'number' : 'text'
-                              }
-                              disabled={entry.readonly}
-                              defaultValue={value}
-                              size="small"
-                              fullWidth
-                              variant="outlined"
-                              onChange={(e) => {
-                                let v: number | string
-
-                                if (typeof value === 'number') {
-                                  v = Number(e.target.value)
-                                  if (Number.isNaN(v)) {
-                                    logger.error(
-                                      `Invalid number given: ${e.target.value}`,
-                                    )
-                                    return
-                                  }
-                                } else {
-                                  v = e.target.value
-                                }
-
-                                if (entry.validate) {
-                                  const error = entry.validate(v)
-                                  if (typeof error === 'string') {
-                                    logger.error(error)
-                                    return
-                                  }
-                                }
-
-                                settings.set(
-                                  settingsKey,
-                                  v as SettingsEntryType<typeof settingsKey>,
-                                )
-                              }}
-                            />
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </AccordionDetails>
-        </Accordion>
+                          settings.set(
+                            settingsKey,
+                            v as SettingsEntryType<typeof settingsKey>,
+                          )
+                        }}
+                      />
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </details>
       ))}
     </>
   )

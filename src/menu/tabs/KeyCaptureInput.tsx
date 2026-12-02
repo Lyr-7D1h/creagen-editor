@@ -1,9 +1,8 @@
-import { useState, useEffect, useCallback } from 'react'
-import { KeybindHint } from '../../ui/KeybindHint'
+import { KeybindHint } from '@ui/KeybindHint'
+import { useCallback, useEffect, useState } from 'react'
 
 interface KeyCaptureInputProps {
   value: string
-  /** custom styling when keybind is custom */
   onCapture: (key: string) => void
   onCancel: () => void
 }
@@ -73,20 +72,11 @@ export function KeyCaptureInput({
 
   if (isRecording) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <div
-          style={{
-            backgroundColor: '#e3f2fd',
-            padding: '4px 8px',
-            borderRadius: '4px',
-            border: '1px solid #2196f3',
-            minWidth: '120px',
-            textAlign: 'center',
-          }}
-        >
+      <div className="flex items-center gap-2">
+        <div className="min-w-30 rounded border border-(--color-primary) bg-(--color-primary) px-2 py-1 text-center text-(--color-primary-fg)">
           <KeybindHint keybind={capturedKey} emptyLabel="Press keys..." />
         </div>
-        <span style={{ fontSize: '12px', color: '#6c757d' }}>
+        <span className="text-xs text-(--color-text-secondary)">
           Press Enter to save, Esc to cancel, Delete to remove
         </span>
       </div>

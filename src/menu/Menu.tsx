@@ -1,4 +1,5 @@
 import { Box, Button, ButtonGroup, Typography } from '@mui/material'
+import { MenuLinks } from '@ui/MenuLinks'
 import {
   BookOpen,
   Bookmark,
@@ -13,7 +14,6 @@ import type { RefAttributes } from 'react'
 import { useCallback, useEffect, useMemo } from 'react'
 import { localStorage } from '../storage/LocalStorage'
 import { useLocalStorage } from '../storage/useLocalStorage'
-import { MenuLinks } from '../ui/MenuLinks'
 import { StorageBar } from './StorageBar'
 import { BookmarksTab } from './tabs/BookmarksTab'
 import { CommitsTab } from './tabs/CommitsTab'
@@ -274,7 +274,7 @@ export function Menu<T>({ ref, width }: MenuProps & RefAttributes<T>) {
         )}
       </Box>
 
-      <Box sx={{ flex: 1, overflow: 'auto', p: 2 }}>
+      <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: 2 }}>
         {selectedTab.title != null ? (
           <Typography variant="h5" gutterBottom sx={{ textAlign: 'center' }}>
             {selectedTab.title}

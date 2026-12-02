@@ -1,12 +1,3 @@
-import {
-  Box,
-  Checkbox,
-  Chip,
-  FormControlLabel,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
 import * as d3 from 'd3'
 import { useEffect, useRef, useState } from 'react'
 import type { Commit } from 'versie'
@@ -14,6 +5,9 @@ import type { CommitMetadata } from '../../creagen-editor/CommitMetadata'
 import { useCreagenEditor } from '../../creagen-editor/CreagenContext'
 import { useForceUpdateOnEditorEvent } from '../../events/useEditorEvents'
 import { logger } from '../../logs/logger'
+import { Badge } from '@ui/Badge'
+import { Checkbox } from '@ui/Checkbox'
+import { Input } from '@ui/Input'
 import { SelectedCommitPanel } from './SelectedCommitPanel'
 
 type CommitNode = {
@@ -530,90 +524,71 @@ export function CommitsTab() {
   }
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <Stack spacing={1} sx={{ mb: 2 }}>
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-          <TextField
-            size="small"
+    <div className="flex h-full flex-col">
+      <div className="mb-2 flex flex-col gap-1">
+        <div className="flex items-center gap-1">
+          <Input
             placeholder="Search by hash, author, or library..."
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            fullWidth
           />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={minifyGraph}
-                onChange={(e) => setMinifyGraph(e.target.checked)}
-                size="small"
-              />
-            }
+          <Checkbox
+            checked={minifyGraph}
+            onChange={(c) => setMinifyGraph(c)}
             label="Minify"
-            sx={{ whiteSpace: 'nowrap' }}
           />
-        </Box>
-        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-          <Chip
-            label="All Authors"
+        </div>
+        <div className="flex flex-wrap gap-0.5">
+          <Badge
+            active={authorFilter === null}
             onClick={() => setAuthorFilter(null)}
-            color={authorFilter === null ? 'primary' : 'default'}
-            size="small"
-          />
+          >
+            All Authors
+          </Badge>
           {uniqueAuthors.map((author) => (
-            <Chip
+            <Badge
               key={author}
-              label={author}
+              active={authorFilter === author}
               onClick={() => setAuthorFilter(author!)}
-              color={authorFilter === author ? 'primary' : 'default'}
-              size="small"
-            />
+            >
+              {author}
+            </Badge>
           ))}
-        </Box>
-      </Stack>
+        </div>
+      </div>
 
-      {/* Bookmarks section */}
       {creagenEditor.getAllBookmarks().length > 0 && (
-        <Box sx={{ mb: 2 }}>
-          <Typography variant="subtitle2" sx={{ mb: 1 }}>
+        <div className="mb-2">
+          <h6 className="mb-1 text-sm font-semibold text-(--color-text-primary)">
             Bookmarks
-          </Typography>
-          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+          </h6>
+          <div className="flex flex-wrap gap-0.5">
             {creagenEditor.getAllBookmarks().map((bookmark) => (
-              <Chip
+              <Badge
                 key={bookmark.name}
-                label={bookmark.name}
+                active={creagenEditor.activeBookmark.name === bookmark.name}
                 onClick={() => {
                   handleCheckoutBookmark(bookmark.name).catch(console.error)
                 }}
-                color={
-                  creagenEditor.activeBookmark.name === bookmark.name
-                    ? 'primary'
-                    : 'default'
-                }
-                size="small"
-                sx={{ cursor: 'pointer' }}
-              />
+              >
+                {bookmark.name}
+              </Badge>
             ))}
-          </Box>
-        </Box>
+          </div>
+        </div>
       )}
 
       {commits.length === 0 ? (
-        <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
+        <p className="p-2 text-sm text-(--color-text-secondary)">
           No commits found. Start creating commits to see the graph.
-        </Typography>
+        </p>
       ) : (
-        <Box sx={{ flex: 1, position: 'relative', minHeight: 0 }}>
+        <div className="relative min-h-0 flex-1">
           <svg
             ref={svgRef}
-            style={{
-              width: '100%',
-              height: '100%',
-              border: '1px solid #ccc',
-              borderRadius: 4,
-            }}
+            className="h-full w-full rounded border border-(--color-border)"
           />
-        </Box>
+        </div>
       )}
 
       {selectedCommit && (
@@ -622,6 +597,6 @@ export function CommitsTab() {
           onFocusCommit={setFocusedCommitHash}
         />
       )}
-    </Box>
+    </div>
   )
 }

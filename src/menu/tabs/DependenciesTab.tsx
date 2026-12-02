@@ -1,15 +1,10 @@
-import {
-  MenuItem,
-  Select,
-  ToggleButton,
-  ToggleButtonGroup,
-} from '@mui/material'
 import { useEffect, useMemo, useState } from 'react'
 import { SemVer } from 'semver'
 import { useCreagenEditor } from '../../creagen-editor/CreagenContext'
 import { useLibraries } from '../../events/useEditorEvents'
 import { Importer } from '../../importer'
 import { logger } from '../../logs/logger'
+import { Select } from '../../ui/Select'
 
 const supportedLibraries = [
   { name: 'creagen' },
@@ -68,7 +63,6 @@ export function DependenciesTab() {
       .catch(logger.error)
   }, [])
 
-  // Merge library versions into selectedVersion
   const mergedSelectedVersion = useMemo(() => {
     const merged = { ...selectedVersion }
     for (const lib of libraries.values()) {
@@ -78,74 +72,95 @@ export function DependenciesTab() {
   }, [selectedVersion, libraries])
 
   const libraryNames = Array.from(libraries.values(), (l) => l.name)
-  return (
-    <ToggleButtonGroup orientation="vertical" fullWidth={true}>
-      {supportedLibraries.map((lib) => (
-        <ToggleButton
-          key={lib.name}
-          value={lib.name}
-          aria-label="list"
-          size="small"
-          disabled={
-            typeof versions[lib.name] === 'undefined' ||
-            versions[lib.name]?.length === 0 ||
-            (lib.disabled ?? false)
-          }
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            width: '100%',
-            textTransform: 'none',
-          }}
-          selected={libraryNames.includes(lib.name)}
-          onChange={(_, libName: string) => {
-            if (libraries.has(libName)) {
-              editor.removeLibrary(libName)
-              editor.commit().catch(logger.error)
-            } else {
-              editor
-                .addLibrary({
-                  name: libName,
-                  version: new SemVer(mergedSelectedVersion[libName]!),
-                })
-                .then(() => editor.commit())
-                .catch(logger.error)
-            }
-          }}
-        >
-          <span>{lib.name}</span>
-          {versions[lib.name] === undefined ? null : (
-            <Select
-              value={mergedSelectedVersion[lib.name] ?? versions[lib.name]![0]}
-              size="small"
-              onClick={(e) => e.stopPropagation()}
-              onChange={(e) => {
-                if (libraries.has(lib.name)) {
-                  // change version of active library
-                  const version = new SemVer(e.target.value)
-                  editor
-                    .addLibrary({
-                      name: lib.name,
-                      version,
-                    })
-                    .catch(logger.error)
-                }
 
-                setSelectedVersion({
-                  ...selectedVersion,
-                  [lib.name]: e.target.value,
-                })
-              }}
-            >
-              {versions[lib.name]!.map((v, i) => (
-                <MenuItem key={i} value={v.toString()}>
-                  {v.toString()}
-                </MenuItem>
-              ))}
-            </Select>
-          )}
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
+  const toggleLibrary = (name: string, version: string) => {
+    if (libraries.has(name)) {
+      editor.removeLibrary(name)
+      editor.commit().catch(logger.error)
+    } else {
+      if (!version) return
+      let semver: SemVer
+      try {
+        semver = new SemVer(version)
+      } catch {
+        logger.error(`Invalid version for ${name}: ${version}`)
+        return
+      }
+      editor
+        .addLibrary({ name, version: semver })
+        .then(() => editor.commit())
+        .catch(logger.error)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      {supportedLibraries.map((lib) => {
+        const active = libraryNames.includes(lib.name)
+        const libVersions = versions[lib.name]
+        const loaded = libVersions !== undefined
+        const disabled =
+          !loaded || libVersions?.length === 0 || (lib.disabled ?? false)
+
+        return (
+          <div
+            key={lib.name}
+            role="button"
+            tabIndex={0}
+            aria-pressed={active}
+            onClick={() => {
+              if (disabled) return
+              toggleLibrary(lib.name, mergedSelectedVersion[lib.name] ?? '')
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                if (!disabled) {
+                  toggleLibrary(lib.name, mergedSelectedVersion[lib.name] ?? '')
+                }
+              }
+            }}
+            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm transition-colors ${
+              active
+                ? 'border-(--color-primary) bg-(--color-primary) text-(--color-primary-fg)'
+                : 'border-(--color-border) text-(--color-text-primary) hover:bg-(--color-bg-hover)'
+            } ${
+              disabled
+                ? 'cursor-not-allowed opacity-50'
+                : active
+                  ? 'cursor-default'
+                  : ''
+            }`}
+          >
+            <span>{lib.name}</span>
+            {libVersions ? (
+              <Select
+                value={mergedSelectedVersion[lib.name] ?? libVersions[0]}
+                disabled={disabled}
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+                onChange={(e) => {
+                  const name = lib.name
+                  if (libraries.has(name)) {
+                    editor
+                      .addLibrary({ name, version: new SemVer(e.target.value) })
+                      .catch(logger.error)
+                  }
+                  setSelectedVersion({
+                    ...selectedVersion,
+                    [name]: e.target.value,
+                  })
+                }}
+                className="w-28 shrink-0 self-stretch cursor-pointer rounded-md border border-(--color-border) bg-(--color-surface) px-2 py-1 text-sm text-(--color-text-primary) outline-none transition-colors focus-visible:ring-2 focus-visible:ring-(--color-icon-warn) focus-visible:ring-offset-1"
+                options={libVersions.map((v) => ({
+                  value: v.toString(),
+                  label: v.toString(),
+                }))}
+              />
+            ) : null}
+          </div>
+        )
+      })}
+    </div>
   )
 }

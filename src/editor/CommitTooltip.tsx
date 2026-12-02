@@ -1,9 +1,9 @@
 import { Typography } from '@mui/material'
 import type React from 'react'
-import { timeAgoString, dateString } from '../util'
 import type { HistoryItem } from 'versie'
-import { HtmlTooltip } from './HtmlTooltip'
 import type { CommitMetadata } from '../creagen-editor/CommitMetadata'
+import { dateString, timeAgoString } from '../util'
+import { HtmlTooltip } from './HtmlTooltip'
 
 export function CommitTooltip({
   historyItem,
@@ -19,9 +19,12 @@ export function CommitTooltip({
       <Typography sx={{ textAlign: 'right' }} variant="body2" color="grey">
         {timeAgoString(commit.createdOn)} ({dateString(commit.createdOn)})
       </Typography>
-      <Typography variant="body2">
-        <strong>Bookmarks:</strong> {bookmarks.map((bm) => bm.name).join(', ')}
-      </Typography>
+      {bookmarks.length > 0 && (
+        <Typography variant="body2">
+          <strong>Bookmarks:</strong>{' '}
+          {bookmarks.map((bm) => bm.name).join(', ')}
+        </Typography>
+      )}
       <Typography variant="body2">
         <strong>Author:</strong> {commit.metadata.author ?? 'local'}
       </Typography>

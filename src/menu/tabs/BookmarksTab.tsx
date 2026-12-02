@@ -1,12 +1,12 @@
 import { Trash2 } from 'lucide-react'
-import { IconButton, Typography } from '@mui/material'
 import type React from 'react'
 import type { Bookmark } from 'versie'
 import { useCreagenEditor } from '../../creagen-editor/CreagenContext'
 import { useBookmarks } from '../../events/useEditorEvents'
 import { logger } from '../../logs/logger'
-import type { ColumnDef } from '../../shared/Table'
-import { Table } from '../../shared/Table'
+import { IconButton } from '@ui/IconButton'
+import type { ColumnDef } from '@ui/Table'
+import { Table } from '@ui/Table'
 import { dateString } from '../../util'
 
 export const BookmarksTab = () => {
@@ -32,16 +32,9 @@ export const BookmarksTab = () => {
       header: 'Created On',
       width: 140,
       cell: (bookmark) => (
-        <Typography
-          component="span"
-          variant="body2"
-          sx={{
-            fontFamily: 'monospace',
-            color: 'text.secondary',
-          }}
-        >
+        <span className="font-mono text-(--color-text-secondary)">
           {dateString(bookmark.createdOn)}
-        </Typography>
+        </span>
       ),
     },
     {
@@ -49,38 +42,22 @@ export const BookmarksTab = () => {
       width: 80,
       sx: { textAlign: 'center' },
       cell: (bookmark) => (
-        <Typography
-          component="span"
-          variant="body2"
-          sx={{
-            fontFamily: 'monospace',
-            color: 'text.secondary',
-            backgroundColor: 'background.paper',
-            padding: '2px 6px',
-            borderRadius: '4px',
-          }}
-        >
+        <span className="rounded-sm bg-(--color-bg-hover) px-1.5 py-0.5 font-mono text-(--color-text-secondary)">
           {bookmark.commit.toSub()}
-        </Typography>
+        </span>
       ),
     },
     {
       header: '',
       width: 34,
+      sx: { textAlign: 'center' },
       cell: (bookmark) => (
         <IconButton
-          size="small"
+          danger
+          title="Delete bookmark"
           onClick={(event) => handleDeleteBookmark(event, bookmark.name)}
-          sx={{
-            width: 34,
-            height: 34,
-            color: 'text.secondary',
-            '&:hover': {
-              color: 'error.main',
-            },
-          }}
         >
-          <Trash2 size={16}  />
+          <Trash2 className="size-4" />
         </IconButton>
       ),
     },
@@ -89,9 +66,9 @@ export const BookmarksTab = () => {
   return (
     <>
       {bookmarks.length === 0 ? (
-        <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>
+        <p className="p-1 text-sm text-(--color-text-secondary)">
           No bookmarks found
-        </Typography>
+        </p>
       ) : (
         <Table
           columns={columns}

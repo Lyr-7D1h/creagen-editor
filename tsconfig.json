@@ -13,6 +13,10 @@
 
     "moduleResolution": "bundler",
 
+    "paths": {
+      "@ui/*": ["./src/ui/*"]
+    },
+
     "lib": ["ESNext", "DOM"],
 
     "esModuleInterop": true,

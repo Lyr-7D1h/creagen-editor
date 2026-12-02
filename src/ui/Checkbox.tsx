@@ -3,7 +3,7 @@ import { Check } from 'lucide-react'
 interface CheckboxProps {
   checked: boolean
   onChange: (checked: boolean) => void
-  label: string
+  label?: string
   disabled?: boolean
 }
 
@@ -35,7 +35,7 @@ export function Checkbox({
       >
         {checked && <Check className="size-3 text-white" strokeWidth={3} />}
       </span>
-      {label}
+      {label != null ? label : null}
     </label>
   )
 }

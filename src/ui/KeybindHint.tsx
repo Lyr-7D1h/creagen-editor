@@ -71,7 +71,20 @@ export function KeybindHint({
           <Fragment key={`chord-${chordIndex}`}>
             {chord.map((part, partIndex) => (
               <Fragment key={`${part}-${partIndex}`}>
-                <span className="monaco-keybinding-key">{part}</span>
+                <span
+                  className="monaco-keybinding-key"
+                  // Monaco's bundled CSS styles these keycaps with a hardcoded
+                  // dark text/background that doesn't survive outside a .vs-dark
+                  // context, so pin them to the theme tokens here.
+                  style={{
+                    color: 'currentColor',
+                    backgroundColor: 'var(--color-bg-hover)',
+                    border: '1px solid var(--color-border)',
+                    boxShadow: 'none',
+                  }}
+                >
+                  {part}
+                </span>
                 {partIndex < chord.length - 1 ? (
                   <span className="monaco-keybinding-key-separator">+</span>
                 ) : null}

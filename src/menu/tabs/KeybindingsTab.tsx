@@ -1,5 +1,8 @@
-import { Trash2, RotateCcw } from 'lucide-react'
-import { Chip, IconButton } from '@mui/material'
+import { IconButton } from '@ui/IconButton'
+import { KeybindHint } from '@ui/KeybindHint'
+import type { ColumnDef } from '@ui/Table'
+import { Table } from '@ui/Table'
+import { RotateCcw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Command } from '../../creagen-editor/commands'
 import { COMMANDS } from '../../creagen-editor/commands'
@@ -10,9 +13,6 @@ import type {
 } from '../../creagen-editor/keybindings'
 import { getDefaultKeybindingsForCommand } from '../../creagen-editor/keybindings'
 import { logger } from '../../logs/logger'
-import { KeybindHint } from '../../ui/KeybindHint'
-import type { ColumnDef } from '../../ui/Table'
-import { Table } from '../../ui/Table'
 import { KeyCaptureInput } from './KeyCaptureInput'
 
 interface KeybindingRow {
@@ -95,80 +95,56 @@ export function KeybindingsTab() {
 
         return (
           <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              flexWrap: 'wrap',
-            }}
-            // clicking the container starts adding a new binding
+            className="flex flex-wrap items-center gap-2"
             onClick={() => setEditingCommand({ command })}
           >
             {keybindings.length > 0 ? (
               keybindings.map((kb) => (
                 <div
                   key={kb.key}
-                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+                  className="flex items-center gap-1.5"
                   onClick={(e) => {
                     e.stopPropagation()
                     setEditingCommand({ command, oldKey: kb.key })
                   }}
                 >
-                  <div
-                    style={{
-                      backgroundColor: '#fafafa',
-                      padding: '4px 8px',
-                      borderRadius: '4px',
-                      border: '1px solid #dadce0',
-                      cursor: 'pointer',
-                    }}
-                  >
+                  <div className="cursor-pointer rounded border border-(--color-border) bg-(--color-bg-hover) px-2 py-1">
                     <KeybindHint keybind={kb.key} />
                   </div>
                   <IconButton
+                    title="Remove binding"
                     onClick={(e) => {
                       e.stopPropagation()
                       handleRemoveSingle(kb.key, command).catch(logger.error)
                     }}
-                    size="small"
-                    title="Remove binding"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 className="size-4" />
                   </IconButton>
                 </div>
               ))
             ) : (
-              <b style={{ cursor: 'pointer' }}>Unbound</b>
+              <b className="cursor-pointer">Unbound</b>
             )}
 
-            {/* Add new binding button */}
             <code
               onClick={(e) => {
                 e.stopPropagation()
                 setEditingCommand({ command })
               }}
-              style={{
-                backgroundColor: 'background.paper',
-                padding: '4px 8px',
-                borderRadius: '4px',
-                border: '1px dashed #cfd8dc',
-                cursor: 'pointer',
-              }}
+              className="cursor-pointer rounded border border-dashed border-(--color-border) px-2 py-1"
             >
               +
             </code>
 
-            {/* Reset all bindings for this command to defaults when changed */}
             {hasChanged && (
               <IconButton
+                title="Reset to default bindings"
                 onClick={(e) => {
                   e.stopPropagation()
                   handleResetKeybinding(command).catch(logger.error)
                 }}
-                size="small"
-                title="Reset to default bindings"
               >
-                <RotateCcw size={16} />
+                <RotateCcw className="size-4" />
               </IconButton>
             )}
           </div>
@@ -182,12 +158,14 @@ export function KeybindingsTab() {
         const whens = keybindings.flatMap((kb) => kb.when ?? [])
         const uniq = Array.from(new Set(whens))
         const label = uniq.length > 0 ? uniq.join(', ') : 'Global'
-        return (
-          <Chip
-            color={uniq.length === 0 ? 'default' : 'info'}
-            size="small"
-            label={label}
-          />
+        return uniq.length === 0 ? (
+          <span className="rounded-full bg-(--color-bg-hover) px-2 py-0.5 text-xs text-(--color-text-secondary)">
+            {label}
+          </span>
+        ) : (
+          <span className="rounded-full bg-(--color-primary) px-2 py-0.5 text-xs text-(--color-primary-fg)">
+            {label}
+          </span>
         )
       },
     },
@@ -200,7 +178,7 @@ export function KeybindingsTab() {
       getRowKey={({ command }) => command}
       getRowSx={({ keybindings }) => ({
         backgroundColor: keybindings.some((kb) => kb.custom)
-          ? '#f8f9fa'
+          ? 'var(--color-bg-hover)'
           : 'transparent',
       })}
     />

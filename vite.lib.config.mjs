@@ -38,6 +38,11 @@ export default defineConfig({
     CREAGEN_TURNSTILE_SITE_KEY: JSON.stringify(null),
   },
   base: './',
+  resolve: {
+    alias: {
+      '@ui': path.resolve(import.meta.dirname, 'src/ui'),
+    },
+  },
   build: {
     lib: {
       entry: path.resolve(import.meta.dirname, 'src/index.ts'),

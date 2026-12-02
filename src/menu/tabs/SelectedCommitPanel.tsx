@@ -1,5 +1,4 @@
-import { Box, Button, Menu, MenuItem, Typography } from '@mui/material'
-import type React from 'react'
+import { Button } from '@ui/Button'
 import { useState } from 'react'
 import type { Commit, CommitHash } from 'versie'
 import type { CommitMetadata } from '../../creagen-editor/CommitMetadata'
@@ -17,8 +16,7 @@ export function SelectedCommitPanel({
   onFocusCommit,
 }: SelectedCommitPanelProps) {
   const creagenEditor = useCreagenEditor()
-  const [checkoutMenuAnchor, setCheckoutMenuAnchor] =
-    useState<null | HTMLElement>(null)
+  const [checkoutMenuOpen, setCheckoutMenuOpen] = useState(false)
 
   const handleCheckout = async (commit: CommitHash) => {
     try {
@@ -61,19 +59,8 @@ export function SelectedCommitPanel({
       onFocusCommit(commit.hash.toHex())
     } catch (e) {
       logger.error(e)
-      setCheckoutMenuAnchor(null)
     }
-    setCheckoutMenuAnchor(null)
-  }
-
-  const handleOpenCheckoutMenu = (
-    event: React.MouseEvent<HTMLButtonElement>,
-  ) => {
-    setCheckoutMenuAnchor(event.currentTarget)
-  }
-
-  const handleCloseCheckoutMenu = () => {
-    setCheckoutMenuAnchor(null)
+    setCheckoutMenuOpen(false)
   }
 
   const isCurrentCommit =
@@ -86,122 +73,110 @@ export function SelectedCommitPanel({
       : []),
   ]
 
+  const checkoutBookmark = (
+    bookmark: ActiveBookmark & { active?: boolean },
+  ) => {
+    setCheckoutMenuOpen(false)
+    if (bookmark.active) {
+      handleSetActiveBookmarkCommit(selectedCommit.hash).catch(console.error)
+    } else {
+      handleCheckoutCommitAsBookmark(selectedCommit, bookmark.name).catch(
+        console.error,
+      )
+    }
+  }
+
   const renderCheckoutBookmarkButton =
     commitBookmarks.length === 0 ? null : commitBookmarks.length === 1 ? (
       <Button
         variant="outlined"
-        size="small"
-        onClick={() => {
-          const bookmark = commitBookmarks[0]!
-          if (bookmark.active) {
-            handleSetActiveBookmarkCommit(selectedCommit.hash).catch(
-              console.error,
-            )
-          } else {
-            handleCheckoutCommitAsBookmark(selectedCommit, bookmark.name).catch(
-              console.error,
-            )
-          }
-        }}
+        size="sm"
+        onClick={() => checkoutBookmark(commitBookmarks[0]!)}
       >
         Checkout as {commitBookmarks[0]!.name}
       </Button>
     ) : (
-      <>
+      <div className="relative">
         <Button
           variant="outlined"
-          size="small"
-          onClick={handleOpenCheckoutMenu}
+          size="sm"
+          onClick={() => setCheckoutMenuOpen((open) => !open)}
           disabled={isCurrentCommit}
+          aria-haspopup="menu"
+          aria-expanded={checkoutMenuOpen}
         >
           Checkout as...
         </Button>
-        <Menu
-          anchorEl={checkoutMenuAnchor}
-          open={Boolean(checkoutMenuAnchor)}
-          onClose={handleCloseCheckoutMenu}
-        >
-          {commitBookmarks.map((bookmark) => (
-            <MenuItem
-              key={bookmark.name}
-              onClick={() => {
-                if (bookmark.active) {
-                  handleSetActiveBookmarkCommit(selectedCommit.hash).catch(
-                    console.error,
-                  )
-                } else {
-                  handleCheckoutCommitAsBookmark(
-                    selectedCommit,
-                    bookmark.name,
-                  ).catch(console.error)
-                }
-              }}
-            >
-              {bookmark.name} {bookmark.active ? '(active)' : ''}
-            </MenuItem>
-          ))}
-        </Menu>
-      </>
+        {checkoutMenuOpen && (
+          <>
+            <div
+              className="fixed inset-0 z-10"
+              onClick={() => setCheckoutMenuOpen(false)}
+            />
+            <div className="absolute right-0 z-20 mt-1 min-w-40 rounded-md border border-(--color-border) bg-(--color-surface) p-1 shadow-lg">
+              {commitBookmarks.map((bookmark) => (
+                <button
+                  key={bookmark.name}
+                  onClick={() => checkoutBookmark(bookmark)}
+                  className="block w-full cursor-pointer rounded-sm px-2 py-1 text-left text-sm text-(--color-text-primary) hover:bg-(--color-bg-hover)"
+                >
+                  {bookmark.name} {bookmark.active ? '(active)' : ''}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
     )
 
   return (
-    <Box
-      sx={{
-        mt: 2,
-        p: 2,
-        bgcolor: 'background.paper',
-        border: '1px solid',
-        borderColor: 'divider',
-        borderRadius: 1,
-      }}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          mb: 1,
-        }}
-      >
-        <Typography variant="subtitle2">Selected Commit</Typography>
-        <Box sx={{ display: 'flex', gap: 1 }}>
+    <div className="mt-2 rounded-md border border-(--color-border) bg-(--color-surface) p-2">
+      <div className="mb-1 flex items-center justify-between">
+        <h6 className="text-sm font-semibold text-(--color-text-primary)">
+          Selected Commit
+        </h6>
+        <div className="flex gap-1">
           {renderCheckoutBookmarkButton}
           <Button
-            variant="contained"
-            size="small"
+            size="sm"
             onClick={() => void handleCheckout(selectedCommit.hash)}
             disabled={isCurrentCommit}
           >
             {isCurrentCommit ? 'Current' : 'Checkout'}
           </Button>
-        </Box>
-      </Box>
+        </div>
+      </div>
 
-      <Typography variant="body2">
-        <strong>Hash:</strong> {selectedCommit.hash.toHex()}
-      </Typography>
-      <Typography variant="body2">
-        <strong>Blob Hash:</strong> {selectedCommit.blob.toHex()}
-      </Typography>
-      <Typography variant="body2">
-        <strong>Author:</strong> {selectedCommit.metadata.author ?? 'local'}
-      </Typography>
-      <Typography variant="body2">
-        <strong>Created:</strong> {selectedCommit.createdOn.toLocaleString()}
-      </Typography>
-      <Typography variant="body2">
-        <strong>Editor Version:</strong>{' '}
+      <p className="text-sm text-(--color-text-secondary)">
+        <strong className="text-(--color-text-primary)">Hash:</strong>{' '}
+        <span className="font-mono">{selectedCommit.hash.toHex()}</span>
+      </p>
+      <p className="text-sm text-(--color-text-secondary)">
+        <strong className="text-(--color-text-primary)">Blob Hash:</strong>{' '}
+        <span className="font-mono">{selectedCommit.blob.toHex()}</span>
+      </p>
+      <p className="text-sm text-(--color-text-secondary)">
+        <strong className="text-(--color-text-primary)">Author:</strong>{' '}
+        {selectedCommit.metadata.author ?? 'local'}
+      </p>
+      <p className="text-sm text-(--color-text-secondary)">
+        <strong className="text-(--color-text-primary)">Created:</strong>{' '}
+        {selectedCommit.createdOn.toLocaleString()}
+      </p>
+      <p className="text-sm text-(--color-text-secondary)">
+        <strong className="text-(--color-text-primary)">Editor Version:</strong>{' '}
         {selectedCommit.metadata.editorVersion.toString()}
-      </Typography>
-      <Typography variant="body2">
-        <strong>Libraries:</strong>{' '}
+      </p>
+      <p className="text-sm text-(--color-text-secondary)">
+        <strong className="text-(--color-text-primary)">Libraries:</strong>{' '}
         {selectedCommit.metadata.libraries.map((l) => l.name).join(', ') ||
           'None'}
-      </Typography>
+      </p>
       {selectedCommit.parent && (
-        <Typography variant="body2">
-          <strong>Parent:</strong> {selectedCommit.parent.toHex()}
-        </Typography>
+        <p className="text-sm text-(--color-text-secondary)">
+          <strong className="text-(--color-text-primary)">Parent:</strong>{' '}
+          <span className="font-mono">{selectedCommit.parent.toHex()}</span>
+        </p>
       )}
       {(() => {
         const bookmarksForCommit = creagenEditor.bookmarkLookup(
@@ -209,14 +184,16 @@ export function SelectedCommitPanel({
         )
         if (bookmarksForCommit && bookmarksForCommit.length > 0) {
           return (
-            <Typography variant="body2">
-              <strong>Bookmarks:</strong>{' '}
+            <p className="text-sm text-(--color-text-secondary)">
+              <strong className="text-(--color-text-primary)">
+                Bookmarks:
+              </strong>{' '}
               {bookmarksForCommit.map((b) => b.name).join(', ')}
-            </Typography>
+            </p>
           )
         }
         return null
       })()}
-    </Box>
+    </div>
   )
 }

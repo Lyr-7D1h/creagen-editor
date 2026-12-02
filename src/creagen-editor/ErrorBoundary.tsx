@@ -2,7 +2,7 @@ import { Box, Typography } from '@mui/material'
 import type { ErrorInfo, ReactNode } from 'react'
 import React, { Component } from 'react'
 import { logger } from '../logs/logger'
-import { MenuLinks } from '../ui/MenuLinks'
+import { MenuLinks } from '@ui/MenuLinks'
 
 interface Props {
   children: ReactNode

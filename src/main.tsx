@@ -14,7 +14,8 @@ export function App() {
   const [config, setConfig] = useState<CreagenEditorConfig | null>(null)
 
   useEffect(() => {
-    if (!CREAGEN_EDITOR_SANDBOX_RUNTIME_URL) throw Error("CREAGEN_EDITOR_SANDBOX_RUNTIME_URL is not defined")
+    if (!CREAGEN_EDITOR_SANDBOX_RUNTIME_URL)
+      throw Error('CREAGEN_EDITOR_SANDBOX_RUNTIME_URL is not defined')
     ;(CREAGEN_REMOTE_URL
       ? RemoteClientStorage.create(remoteClient(CREAGEN_REMOTE_URL))
       : LocalClientStorage.create()
@@ -23,7 +24,7 @@ export function App() {
         setConfig({
           clientStorage,
           sandboxRuntimeUrl: CREAGEN_EDITOR_SANDBOX_RUNTIME_URL,
-          sandboxAllowSameOrigin: CREAGEN_MODE === "dev",
+          sandboxAllowSameOrigin: CREAGEN_MODE === 'dev',
           controllerUrl: CREAGEN_EDITOR_CONTROLLER_URL ?? undefined,
           turnstileSiteKey: CREAGEN_TURNSTILE_SITE_KEY ?? undefined,
         })

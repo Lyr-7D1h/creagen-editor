@@ -144,6 +144,11 @@ export default defineConfig(async ({ mode }) => {
   }
   return {
     define: defines,
+    resolve: {
+      alias: {
+        '@ui': path.resolve(import.meta.dirname, 'src/ui'),
+      },
+    },
     test: {
       globals: true,
       environment: 'jsdom',

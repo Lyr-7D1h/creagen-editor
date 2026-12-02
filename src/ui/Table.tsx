@@ -1,18 +1,4 @@
-import type {
-  SxProps,
-  Theme} from '@mui/material';
-import {
-  Box,
-  Paper,
-  Table as MuiTable,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material'
-import type React from 'react';
+import type React from 'react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
 export interface ColumnDef<T> {
@@ -20,7 +6,7 @@ export interface ColumnDef<T> {
   accessorKey?: keyof T & string
   cell?: (row: T) => React.ReactNode
   width?: number | string
-  sx?: SxProps<Theme>
+  sx?: React.CSSProperties
   resizable?: boolean
 }
 
@@ -29,7 +15,7 @@ interface TableProps<T> {
   data: T[]
   onRowClick?: (row: T) => void
   getRowKey: (row: T) => React.Key
-  getRowSx?: (row: T) => SxProps<Theme>
+  getRowSx?: (row: T) => React.CSSProperties
 }
 
 export function Table<T extends object>({
@@ -77,12 +63,12 @@ export function Table<T extends object>({
 
     observer.observe(parent)
     return () => observer.disconnect()
-  }, [columns]) // Rerun when columns change; ResizeObserver handles scrollbar-induced width changes
+  }, [columns])
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (resizingColumnIndex.current === null) return
     const dx = e.clientX - startX.current
-    const newWidth = Math.max(startWidth.current + dx, 50) // min width 50px
+    const newWidth = Math.max(startWidth.current + dx, 50)
     setColumnWidths((prev) => {
       const newWidths = [...prev]
       newWidths[resizingColumnIndex.current!] = newWidth
@@ -114,77 +100,45 @@ export function Table<T extends object>({
   }
 
   return (
-    <TableContainer component={Paper} sx={{ maxHeight: 'calc(100vh - 200px)' }}>
-      <MuiTable stickyHeader ref={tableRef} sx={{ tableLayout: 'auto' }}>
-        <TableHead>
-          <TableRow>
+    <div className="max-h-[calc(100vh-200px)] overflow-auto">
+      <table
+        ref={tableRef}
+        className="w-full table-auto border-collapse text-sm"
+      >
+        <thead className="sticky top-0 z-10">
+          <tr>
             {columns.map((col, index) => (
-              <TableCell
+              <th
                 key={index}
-                sx={{
-                  width: columnWidths[index],
-                  fontWeight: 'bold',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  ...col.sx,
-                }}
+                style={{ width: columnWidths[index], ...col.sx }}
+                className="relative overflow-hidden whitespace-nowrap border-b border-(--color-border) bg-(--color-surface) px-2 py-1.5 text-left font-medium text-(--color-text-primary)"
               >
-                <Box
-                  sx={{
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
+                <span className="block overflow-hidden text-ellipsis whitespace-nowrap">
                   {col.header}
-                </Box>
+                </span>
                 {col.resizable !== false && (
-                  <Box
+                  <div
                     onMouseDown={(e) => handleMouseDown(index, e)}
-                    sx={{
-                      position: 'absolute',
-                      right: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: '5px',
-                      cursor: 'col-resize',
-                      zIndex: 1,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      '&:hover::after': {
-                        backgroundColor: 'primary.main',
-                      },
-                    }}
+                    className="group absolute inset-y-0 right-0 z-10 flex w-1.5 cursor-col-resize items-center justify-center"
                   >
-                    <Box
-                      sx={{
-                        width: '1px',
-                        height: '50%',
-                        backgroundColor: 'divider',
-                        transition: 'background-color 0.2s',
-                      }}
-                      className="resize-handle"
-                    />
-                  </Box>
+                    <span className="block h-1/2 w-px bg-(--color-border) transition-colors group-hover:bg-(--color-primary)" />
+                  </div>
                 )}
-              </TableCell>
+              </th>
             ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-(--color-border)">
           {data.map((row) => (
-            <TableRow
+            <tr
               key={getRowKey(row)}
               onClick={() => onRowClick?.(row)}
-              sx={{
-                cursor: onRowClick ? 'pointer' : 'default',
-                '&:hover': {
-                  backgroundColor: onRowClick ? 'action.hover' : 'transparent',
-                },
-                '&:last-child td, &:last-child th': { border: 0 },
-                ...getRowSx?.(row),
-              }}
+              style={getRowSx?.(row)}
+              className={
+                typeof onRowClick !== 'undefined'
+                  ? 'cursor-pointer hover:bg-(--color-bg-hover)'
+                  : ''
+              }
             >
               {columns.map((col, index) => {
                 const cellContent = col.cell
@@ -194,30 +148,25 @@ export function Table<T extends object>({
                     : null
 
                 return (
-                  <TableCell
+                  <td
                     key={index}
-                    sx={{
-                      width: columnWidths[index],
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      ...col.sx,
-                    }}
+                    style={{ width: columnWidths[index], ...col.sx }}
+                    className="overflow-hidden whitespace-nowrap px-2 py-1.5 text-ellipsis text-(--color-text-secondary)"
                   >
                     {typeof cellContent === 'string' ? (
-                      <Typography component="span" variant="body2">
+                      <span className="text-(--color-text-secondary)">
                         {cellContent}
-                      </Typography>
+                      </span>
                     ) : (
                       cellContent
                     )}
-                  </TableCell>
+                  </td>
                 )
               })}
-            </TableRow>
+            </tr>
           ))}
-        </TableBody>
-      </MuiTable>
-    </TableContainer>
+        </tbody>
+      </table>
+    </div>
   )
 }

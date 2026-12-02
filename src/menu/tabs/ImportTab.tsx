@@ -3,9 +3,9 @@ import type React from 'react'
 import { useRef, useState } from 'react'
 import { useCreagenEditor } from '../../creagen-editor/CreagenContext'
 import { logger } from '../../logs/logger'
-import { Alert, type AlertSeverity } from '../../ui/Alert'
-import { Button } from '../../ui/Button'
-import { Checkbox } from '../../ui/Checkbox'
+import { Alert, type AlertSeverity } from '@ui/Alert'
+import { Button } from '@ui/Button'
+import { Checkbox } from '@ui/Checkbox'
 
 type ExportOptions = {
   commits: boolean
@@ -152,6 +152,7 @@ export function ImportTab() {
       <Button
         onClick={handleExport}
         disabled={buttonDisabled || nothingSelected}
+        className="w-full"
       >
         <Download className="size-4" />
         {isExporting ? 'Exporting...' : 'Export Data'}
@@ -163,6 +164,7 @@ export function ImportTab() {
             variant="outlined"
             onClick={handleImportClick}
             disabled={buttonDisabled}
+            className="w-full"
           >
             <Upload className="size-4" />
             {isImporting ? 'Importing...' : 'Import Data'}

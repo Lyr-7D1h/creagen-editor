@@ -1,9 +1,8 @@
 import { Box } from '@mui/material'
+import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import { useEffect, useState } from 'react'
-import { logger } from './logs/logger'
-import { Messages } from './logs/Messages'
 import { CreagenEditorContext } from './creagen-editor/CreagenContext'
-import type { CreagenEditorConfig } from './creagen-editor/CreagenEditor';
+import type { CreagenEditorConfig } from './creagen-editor/CreagenEditor'
 import { CreagenEditor } from './creagen-editor/CreagenEditor'
 import {
   CreagenEditorViewContentMobile,
@@ -13,6 +12,8 @@ import { ErrorBoundary } from './creagen-editor/ErrorBoundary'
 import { isMobile } from './creagen-editor/isMobile'
 import { Theme } from './creagen-editor/Theme'
 import { WelcomeScreen } from './creagen-editor/WelcomeScreen'
+import { logger } from './logs/logger'
+import { Messages } from './logs/Messages'
 import { LoginPromptHandler } from './user/LoginPromptHandler'
 
 declare global {
@@ -22,22 +23,24 @@ declare global {
 }
 
 export function LoadingScreen() {
-    return (
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          height: '100vh',
-        }}
-      >
-        <Box component="img" src="/loading.webp" alt="Loading" />
-        <Messages />
-      </Box>)
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: '100vh',
+      }}
+    >
+      <Box component="img" src="/loading.webp" alt="Loading" />
+      <Messages />
+    </Box>
+  )
 }
 
-
-export function CreagenEditorView({ config }: {
+export function CreagenEditorView({
+  config,
+}: {
   /** Initial config used for setting up the creagen editor */
   config: CreagenEditorConfig
 }) {
@@ -52,7 +55,7 @@ export function CreagenEditorView({ config }: {
         window.creagen = creagenEditor
       })
       .catch((e) => logger.error(e))
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // on window resize check to enable mobile version or not
@@ -72,6 +75,7 @@ export function CreagenEditorView({ config }: {
   if (creagenEditor === null) return <LoadingScreen />
 
   return (
+    <TooltipPrimitive.Provider delayDuration={200}>
       <CreagenEditorContext.Provider value={creagenEditor}>
         <Theme>
           <ErrorBoundary>
@@ -86,5 +90,6 @@ export function CreagenEditorView({ config }: {
           <Messages />
         </Theme>
       </CreagenEditorContext.Provider>
+    </TooltipPrimitive.Provider>
   )
 }
