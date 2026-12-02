@@ -20,7 +20,7 @@ import {
   useSettings,
 } from '../events/useEditorEvents'
 import { createContextLogger, log, Severity } from '../logs/logger'
-import { KeybindHint } from '../shared/KeybindHint'
+import { KeybindHint } from '../ui/KeybindHint'
 import { useCreagenEditor } from './CreagenContext'
 import type { CreagenEditor } from './CreagenEditor'
 import { Export } from './Export'

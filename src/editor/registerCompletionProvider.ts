@@ -1,7 +1,7 @@
 import * as monaco from 'monaco-editor'
 import type { CompletionEntryData } from 'typescript'
 import { type CompletionEntryDetails } from 'typescript'
-import { LruCache, recordToCacheKey } from '../shared/LruCache'
+import { LruCache, recordToCacheKey } from '../LruCache'
 import { getTypeScriptWorker } from '../workers/getTypeScriptWorker'
 
 function normalizeUriPath(value: string) {

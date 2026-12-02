@@ -3,9 +3,9 @@ import type React from 'react'
 import { useRef, useState } from 'react'
 import { useCreagenEditor } from '../../creagen-editor/CreagenContext'
 import { logger } from '../../logs/logger'
-import { Alert, type AlertSeverity } from '../../shared/Alert'
-import { Button } from '../../shared/Button'
-import { Checkbox } from '../../shared/Checkbox'
+import { Alert, type AlertSeverity } from '../../ui/Alert'
+import { Button } from '../../ui/Button'
+import { Checkbox } from '../../ui/Checkbox'
 
 type ExportOptions = {
   commits: boolean

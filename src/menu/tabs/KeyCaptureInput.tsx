@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { KeybindHint } from '../../shared/KeybindHint'
+import { KeybindHint } from '../../ui/KeybindHint'
 
 interface KeyCaptureInputProps {
   value: string

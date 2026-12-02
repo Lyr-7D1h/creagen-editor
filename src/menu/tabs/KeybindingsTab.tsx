@@ -10,9 +10,9 @@ import type {
 } from '../../creagen-editor/keybindings'
 import { getDefaultKeybindingsForCommand } from '../../creagen-editor/keybindings'
 import { logger } from '../../logs/logger'
-import { KeybindHint } from '../../shared/KeybindHint'
-import type { ColumnDef } from '../../shared/Table'
-import { Table } from '../../shared/Table'
+import { KeybindHint } from '../../ui/KeybindHint'
+import type { ColumnDef } from '../../ui/Table'
+import { Table } from '../../ui/Table'
 import { KeyCaptureInput } from './KeyCaptureInput'
 
 interface KeybindingRow {
@@ -133,7 +133,7 @@ export function KeybindingsTab() {
                     size="small"
                     title="Remove binding"
                   >
-                    <Trash2 size={16}  />
+                    <Trash2 size={16} />
                   </IconButton>
                 </div>
               ))
@@ -168,7 +168,7 @@ export function KeybindingsTab() {
                 size="small"
                 title="Reset to default bindings"
               >
-                <RotateCcw size={16}  />
+                <RotateCcw size={16} />
               </IconButton>
             )}
           </div>

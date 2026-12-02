@@ -4,7 +4,7 @@ import { Actions } from '../creagen-editor/Actions'
 import { useCreagenEditor } from '../creagen-editor/CreagenContext'
 import { useHistory, useSettings } from '../events/useEditorEvents'
 import { logger } from '../logs/logger'
-import { KeybindHint } from '../shared/KeybindHint'
+import { KeybindHint } from '../ui/KeybindHint'
 import { ActiveBookmark } from './ActiveBookmark'
 import { History } from './History'
 import { HtmlTooltip } from './HtmlTooltip'
@@ -117,7 +117,7 @@ export function EditorBar({
             }}
             size="small"
           >
-            <Plus size={16}  />
+            <Plus size={16} />
           </IconButton>
         </HtmlTooltip>
         {creagenEditor.storage.remote && (
@@ -130,7 +130,6 @@ export function EditorBar({
             <ActiveBookmark color={isFullscreen ? '#fff' : undefined} />
           </div>
         )}
-
 
         {historyVisible && isFullscreen && (
           <div
@@ -173,7 +172,14 @@ export function EditorBar({
             width: '100%',
           }}
         >
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
+          <div
+            style={{
+              flex: 1,
+              minWidth: 0,
+              display: 'flex',
+              alignItems: 'center',
+            }}
+          >
             <History items={history} />
           </div>
         </div>
