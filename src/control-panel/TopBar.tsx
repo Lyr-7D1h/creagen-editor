@@ -1,10 +1,6 @@
-import {
-  ChevronDown,
-  Minimize2,
-  Maximize2,
-} from 'lucide-react'
-import { Box, IconButton, Tab, Tabs, Tooltip } from '@mui/material'
-import type React from 'react'
+import { ChevronDown, Minimize2, Maximize2 } from 'lucide-react'
+import { IconButton } from '@ui/IconButton'
+import { Tooltip } from '@ui/Tooltip'
 import { CloseButton } from './CloseButton'
 
 interface TopBarProps {
@@ -15,7 +11,7 @@ interface TopBarProps {
     disabled: boolean
   }>
   validActiveTab: number
-  onTabChange: (_event: React.SyntheticEvent, newValue: number) => void
+  onTabChange: (newValue: number) => void
   onClose?: () => void
   draggable?: boolean
   onMaximizeToggle?: () => void
@@ -34,124 +30,55 @@ export function TopBar({
   floating = false,
 }: TopBarProps) {
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        minHeight: 32,
-        flexShrink: 0,
-        position: 'relative',
-        pointerEvents: 'auto',
-        gap: 0.5,
-        ...(draggable === true && {
-          cursor: 'grab',
-          '&:active': {
-            cursor: 'grabbing',
-          },
-        }),
-      }}
+    <div
+      className={`flex min-h-8 shrink-0 items-center gap-1 ${
+        draggable === true ? 'cursor-grab active:cursor-grabbing' : ''
+      }`}
     >
-      <Tabs
-        value={validActiveTab}
-        onChange={onTabChange}
-        aria-label="control panel tabs"
-        sx={{
-          flex: 1,
-          minHeight: 32,
-          pointerEvents: 'auto',
-          '& .MuiTabs-indicator': {
-            display: 'none',
-          },
-          '& .MuiTabs-flexContainer': {
-            gap: 0,
-          },
-        }}
-      >
-        {tabs.map((tab) => (
-          <Tab
-            key={tab.index}
-            label={
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <span>{tab.label}</span>
-                {tab.metadata && (
-                  <Box
-                    component="span"
-                    sx={{
-                      fontSize: '0.65rem',
-                      opacity: 0.7,
-                      fontWeight: 400,
-                    }}
-                  >
-                    {tab.metadata}
-                  </Box>
-                )}
-              </Box>
-            }
-            value={tab.index}
-            disabled={tab.disabled}
-            sx={{
-              minHeight: 28,
-              minWidth: 'auto',
-              px: 1.5,
-              py: 0.5,
-              fontSize: '0.75rem',
-              textTransform: 'none',
-              color: 'text.secondary',
-              backgroundColor:
-                validActiveTab === tab.index ? 'primary.main' : 'transparent',
-              '&:hover': {
-                backgroundColor:
-                  validActiveTab === tab.index
-                    ? 'primary.dark'
-                    : 'action.hover',
-              },
-              '&.Mui-selected': {
-                color:
-                  validActiveTab === tab.index
-                    ? 'primary.contrastText'
-                    : 'text.primary',
-              },
-            }}
-          />
-        ))}
-      </Tabs>
+      <div role="tablist" className="flex flex-1 items-center">
+        {tabs.map((tab) => {
+          const active = validActiveTab === tab.index
+          return (
+            <button
+              key={tab.index}
+              role="tab"
+              id={`control-panel-tab-${tab.index}`}
+              aria-selected={active}
+              aria-controls={`control-panel-tabpanel-${tab.index}`}
+              disabled={tab.disabled}
+              onClick={() => onTabChange(tab.index)}
+              className={`flex cursor-pointer items-center gap-1 rounded-sm px-3 py-1 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-(--color-icon-warn) focus-visible:ring-offset-1 ${
+                active
+                  ? 'bg-(--color-primary) text-(--color-primary-fg) hover:bg-(--color-primary-hover)'
+                  : 'text-(--color-text-secondary) hover:bg-(--color-bg-hover)'
+              }`}
+            >
+              <span>{tab.label}</span>
+              {tab.metadata && (
+                <span className="text-[0.65rem] opacity-70">{tab.metadata}</span>
+              )}
+            </button>
+          )
+        })}
+      </div>
       {onMaximizeToggle && (
-        <Tooltip title={(isMaximized ?? false) ? 'Restore' : 'Maximize'}>
+        <Tooltip content={isMaximized ? 'Restore' : 'Maximize'} side="bottom">
           <IconButton
             onClick={onMaximizeToggle}
-            size="small"
-            sx={{
-              p: 0.5,
-              '&:hover': {
-                backgroundColor: 'action.hover',
-              },
-            }}
+            aria-label={isMaximized ? 'Restore' : 'Maximize'}
           >
-            {isMaximized === true ? (
-              <Minimize2 size={16}  />
-            ) : (
-              <Maximize2 size={16}  />
-            )}
+            {isMaximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
           </IconButton>
         </Tooltip>
       )}
       {onClose && !floating && (
-        <Tooltip title="Collapse">
-          <IconButton
-            onClick={onClose}
-            size="small"
-            sx={{
-              p: 0.5,
-              '&:hover': {
-                backgroundColor: 'action.hover',
-              },
-            }}
-          >
-            <ChevronDown size={16}  />
+        <Tooltip content="Collapse" side="bottom">
+          <IconButton onClick={onClose} aria-label="Collapse">
+            <ChevronDown size={16} />
           </IconButton>
         </Tooltip>
       )}
       {onClose && floating && <CloseButton onClose={onClose} />}
-    </Box>
+    </div>
   )
 }

@@ -1,9 +1,8 @@
-import { Typography } from '@mui/material'
 import type React from 'react'
 import type { HistoryItem } from 'versie'
 import type { CommitMetadata } from '../creagen-editor/CommitMetadata'
 import { dateString, timeAgoString } from '../util'
-import { HtmlTooltip } from './HtmlTooltip'
+import { Tooltip } from '@ui/Tooltip'
 
 export function CommitTooltip({
   historyItem,
@@ -15,36 +14,36 @@ export function CommitTooltip({
   const { commit, bookmarks } = historyItem
 
   const tooltip = (
-    <div style={{ lineHeight: 1.5, position: 'relative' }}>
-      <Typography sx={{ textAlign: 'right' }} variant="body2" color="grey">
+    <div className="wrap-anywhere" style={{ lineHeight: 1.5, position: 'relative' }}>
+      <p className="text-right text-sm text-(--color-text-disabled)">
         {timeAgoString(commit.createdOn)} ({dateString(commit.createdOn)})
-      </Typography>
+      </p>
       {bookmarks.length > 0 && (
-        <Typography variant="body2">
+        <p className="text-sm">
           <strong>Bookmarks:</strong>{' '}
           {bookmarks.map((bm) => bm.name).join(', ')}
-        </Typography>
+        </p>
       )}
-      <Typography variant="body2">
+      <p className="text-sm">
         <strong>Author:</strong> {commit.metadata.author ?? 'local'}
-      </Typography>
-      <Typography variant="body2">
+      </p>
+      <p className="text-sm">
         <strong>Editor Version:</strong>{' '}
         {commit.metadata.editorVersion.toString()}
-      </Typography>
+      </p>
       {commit.metadata.libraries.length > 0 && (
-        <Typography variant="body2">
+        <p className="text-sm">
           <strong>Libraries:</strong>{' '}
           {commit.metadata.libraries
             .map((l) => `${l.name}@${l.version.toString()}`)
             .join(', ')}
-        </Typography>
+        </p>
       )}
-      <Typography variant="body2" sx={{ mt: 1 }}>
+      <p className="mt-2 font-mono text-sm">
         <em>{commit.toHex()}</em>
-      </Typography>
+      </p>
     </div>
   )
 
-  return <HtmlTooltip title={tooltip}>{children}</HtmlTooltip>
+  return <Tooltip content={tooltip} side="bottom" className="max-w-125!">{children}</Tooltip>
 }

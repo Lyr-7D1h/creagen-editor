@@ -1,4 +1,3 @@
-import { Box } from '@mui/material'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import { useEffect, useState } from 'react'
 import { CreagenEditorContext } from './creagen-editor/CreagenContext'
@@ -10,32 +9,19 @@ import {
 } from './creagen-editor/CreagenEditorViewSplit'
 import { ErrorBoundary } from './creagen-editor/ErrorBoundary'
 import { isMobile } from './creagen-editor/isMobile'
+import { LoadingScreen } from './creagen-editor/LoadingScreen'
 import { Theme } from './creagen-editor/Theme'
 import { WelcomeScreen } from './creagen-editor/WelcomeScreen'
 import { logger } from './logs/logger'
 import { Messages } from './logs/Messages'
 import { LoginPromptHandler } from './user/LoginPromptHandler'
 
+export { LoadingScreen }
+
 declare global {
   interface Window {
     creagen: CreagenEditor
   }
-}
-
-export function LoadingScreen() {
-  return (
-    <Box
-      sx={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-      }}
-    >
-      <Box component="img" src="/loading.webp" alt="Loading" />
-      <Messages />
-    </Box>
-  )
 }
 
 export function CreagenEditorView({

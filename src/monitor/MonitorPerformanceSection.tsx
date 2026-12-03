@@ -1,5 +1,7 @@
 import { ChevronUp, ChevronDown } from 'lucide-react'
-import { Box, Collapse, IconButton, Stack, Typography } from '@mui/material'
+import { Collapse } from '@ui/Collapse'
+import { IconButton } from '@ui/IconButton'
+import { Stack } from '@ui/Stack'
 import { useEffect, useState } from 'react'
 import { useCreagenEditor } from '../creagen-editor/CreagenContext'
 import { StatRow } from './MonitorStatRow'
@@ -38,81 +40,50 @@ export function MonitorPerformanceSection() {
 
   const fpsColor =
     stats.averageFPS > 55
-      ? 'success.main'
+      ? 'text-(--color-icon-success)'
       : stats.averageFPS > 30
-        ? 'warning.main'
-        : 'error.main'
+        ? 'text-(--color-icon-warn)'
+        : 'text-(--color-icon-error)'
+
+  const maxColor =
+    stats.maxFrameTime < 20
+      ? 'text-(--color-icon-success)'
+      : stats.maxFrameTime < 50
+        ? 'text-(--color-icon-warn)'
+        : 'text-(--color-icon-error)'
 
   return (
     <>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          px: 1.5,
-          py: 0.5,
-          borderBottom: isExpanded ? '1px solid' : 'none',
-          borderColor: 'divider',
-          cursor: 'pointer',
-          userSelect: 'none',
-          '&:hover': { backgroundColor: 'action.hover' },
-        }}
+      <div
+        className={`flex cursor-pointer items-center justify-between border-b px-3 py-1 select-none ${
+          isExpanded ? 'border-(--color-border)' : 'border-transparent'
+        } hover:bg-(--color-bg-hover)`}
+        // Clicks bubble from the chevron button above.
         onClick={() => setIsExpanded(!isExpanded)}
       >
         {isExpanded ? (
-          <Typography
-            variant="caption"
-            sx={{
-              fontWeight: 'bold',
-              fontFamily: 'monospace',
-              fontSize: '0.75rem',
-            }}
-          >
+          <span className="text-xs font-bold font-mono text-(--color-text-primary)">
             Performance
-          </Typography>
+          </span>
         ) : (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography
-              variant="caption"
-              sx={{
-                fontFamily: 'monospace',
-                fontSize: '0.75rem',
-                color: 'text.secondary',
-              }}
-            >
-              FPS:
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{
-                fontFamily: 'monospace',
-                fontWeight: 'bold',
-                fontSize: '0.75rem',
-                color: fpsColor,
-              }}
-            >
+          <span className="flex items-center gap-2 font-mono text-xs text-(--color-text-secondary)">
+            FPS:
+            <span className={`font-bold ${fpsColor}`}>
               {stats.averageFPS.toFixed(1)}
-            </Typography>
-          </Box>
+            </span>
+          </span>
         )}
-        <IconButton size="small" sx={{ p: 0, width: 20, height: 20 }}>
-          {isExpanded ? (
-            <ChevronUp size={16}  />
-          ) : (
-            <ChevronDown size={16}  />
-          )}
+        <IconButton
+          title={isExpanded ? 'Collapse' : 'Expand'}
+          className="size-5! p-0!"
+        >
+          {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </IconButton>
-      </Box>
-      <Collapse in={isExpanded}>
+      </div>
+      <Collapse open={isExpanded}>
         <Stack
           spacing={0.5}
-          sx={{
-            px: 1.5,
-            py: 1,
-            fontFamily: 'monospace',
-            fontSize: '0.75rem',
-          }}
+          className="px-3 py-2 font-mono text-xs"
         >
           <StatRow
             label="FPS:"
@@ -126,18 +97,12 @@ export function MonitorPerformanceSection() {
           <StatRow
             label="Min:"
             value={`${stats.minFrameTime.toFixed(1)}ms`}
-            color="success.main"
+            color="text-(--color-icon-success)"
           />
           <StatRow
             label="Max:"
             value={`${stats.maxFrameTime.toFixed(1)}ms`}
-            color={
-              stats.maxFrameTime < 20
-                ? 'success.main'
-                : stats.maxFrameTime < 50
-                  ? 'warning.main'
-                  : 'error.main'
-            }
+            color={maxColor}
           />
         </Stack>
       </Collapse>

@@ -1,4 +1,3 @@
-import { Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
 import { useCreagenEditor } from '../creagen-editor/CreagenContext'
 import { useActiveBookmark, useIsDirty } from '../events/useEditorEvents'
@@ -27,9 +26,7 @@ export function ActiveBookmark({ color }: { color?: string }) {
   const uncommittedMarker = useMemo(
     () =>
       isDirty ? (
-        <Typography component="span" sx={{ color: 'text.disabled' }}>
-          *
-        </Typography>
+        <span className="text-(--color-text-disabled)">*</span>
       ) : null,
     [isDirty],
   )
@@ -54,36 +51,20 @@ export function ActiveBookmark({ color }: { color?: string }) {
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '0px' }}>
-      <Typography
-        variant="body2"
+    <div className="flex items-center">
+      <span
         onClick={hasUsername ? undefined : () => setIsEditing(true)}
-        sx={{
-          color: color ?? 'text.primary',
-          opacity: isUncommitted ? 0.7 : 1,
-          fontSize: '0.95rem',
-          cursor: hasUsername ? 'default' : 'pointer',
-          paddingLeft: 1,
-          paddingRight: .4,
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          ...(!hasUsername && !isEditing
-            ? {
-                '&:hover': {
-                  backgroundColor: 'action.hover',
-                  borderRadius: 1,
-                },
-              }
-            : {}),
+        className={`text-[0.95rem] whitespace-nowrap overflow-hidden pl-2 pr-1 ${
+          isUncommitted ? 'opacity-70' : ''
+        } ${
+          hasUsername ? 'cursor-default' : 'cursor-pointer'
+        } ${!hasUsername && !isEditing ? 'rounded hover:bg-(--color-bg-hover)' : ''}`}
+        style={{
+          color: color ?? 'var(--color-text-primary)',
         }}
       >
         {hasUsername && (
-          <Typography
-            component="span"
-            sx={{ color: 'text.disabled', fontSize: 'inherit' }}
-          >
-            {activeBookmark.username}/
-          </Typography>
+          <span className="text-(--color-text-disabled)">{activeBookmark.username}/</span>
         )}
         {isEditing ? (
           <TextInput
@@ -103,7 +84,7 @@ export function ActiveBookmark({ color }: { color?: string }) {
             {uncommittedMarker}
           </>
         )}
-      </Typography>
+      </span>
       {isUncommitted && activeBookmark.commit !== null && !isEditing && (
         <AddBookmarkButton
           onClick={handleAddBookmark}

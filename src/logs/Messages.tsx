@@ -1,10 +1,11 @@
-import type { AlertColor} from '@mui/material';
-import { Alert, Stack, LinearProgress } from '@mui/material'
+import { Alert, type AlertSeverity } from '@ui/Alert'
+import { LinearProgress } from '@ui/LinearProgress'
+import { Stack } from '@ui/Stack'
 import React, { useEffect, useState, useCallback, useMemo } from 'react'
-import type { Message} from './logger';
+import type { Message } from './logger'
 import { AUTOHIDE_DURATION_DEFAULT, Severity, logger } from './logger'
 
-function severityToAlertColor(severity: Severity): AlertColor {
+function severityToAlertSeverity(severity: Severity): AlertSeverity {
   switch (severity) {
     case Severity.Error:
       return 'error'
@@ -38,27 +39,14 @@ const MessageChip = React.memo(
 
     return (
       <Alert
-        severity={severityToAlertColor(severity)}
-        sx={{
-          minWidth: '250px',
-          position: 'relative',
-          overflow: 'hidden',
-          py: 0.25,
-          opacity: 0.95,
-        }}
+        severity={severityToAlertSeverity(severity)}
+        className="relative min-w-62.5 overflow-hidden py-0.5 opacity-95"
         onClose={handleClose}
       >
         {log.autoHideDuration !== null && (
           <LinearProgress
-            variant="determinate"
             value={100 - progress}
-            sx={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              height: '4px',
-            }}
+            className="absolute inset-x-0 top-0!"
           />
         )}
         {log.message}
@@ -103,7 +91,7 @@ export function Messages() {
         const updated = { ...prev }
         let hasChanges = false
 
-            for (const id of Object.keys(updated)) {
+        for (const id of Object.keys(updated)) {
           const log = logs.find((log) => log.id === id)
           if (typeof log === 'undefined') {
             delete updated[id]
@@ -154,17 +142,7 @@ export function Messages() {
   return (
     <Stack
       spacing={1}
-      sx={{
-        position: 'absolute',
-        top: '0',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 11,
-        maxWidth: '100%',
-        width: 'auto',
-        maxHeight: '100vh',
-        overflowY: 'auto',
-      }}
+      className="absolute top-0 left-1/2 z-11 max-h-screen max-w-full -translate-x-1/2 overflow-y-auto"
     >
       {alerts}
     </Stack>

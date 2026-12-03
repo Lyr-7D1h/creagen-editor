@@ -1,5 +1,4 @@
-import type { IconButtonProps } from '@mui/material'
-import { IconButton, useTheme } from '@mui/material'
+import { IconButton } from '@ui/IconButton'
 import {
   BookOpen,
   Maximize2,
@@ -12,7 +11,6 @@ import {
 } from 'lucide-react'
 import type React from 'react'
 import { useEffect, useMemo, useState } from 'react'
-import { HtmlTooltip } from '../editor/HtmlTooltip'
 import { editorEvents } from '../events/events'
 import {
   useForceUpdateOnEditorEvent,
@@ -21,6 +19,7 @@ import {
 } from '../events/useEditorEvents'
 import { createContextLogger, log, Severity } from '../logs/logger'
 import { KeybindHint } from '@ui/KeybindHint'
+import { Tooltip } from '@ui/Tooltip'
 import { useCreagenEditor } from './CreagenContext'
 import type { CreagenEditor } from './CreagenEditor'
 import { Export } from './Export'
@@ -30,47 +29,32 @@ const logger = createContextLogger('actions')
 
 type ActionButtonProps = {
   title: React.ReactNode
+  ariaLabel?: string
   icon: React.ReactNode
   onClick: () => void
-  color?: IconButtonProps['color']
-  size?: IconButtonProps['size']
-  sx?: IconButtonProps['sx']
+  color?: 'primary' | 'inherit' | 'default'
+  className?: string
 }
 
 function ActionButton({
   title,
+  ariaLabel,
   icon,
   onClick,
   color = 'primary',
-  size = 'small',
-  sx,
+  className,
 }: ActionButtonProps) {
-  const theme = useTheme()
   return (
-    <HtmlTooltip title={title}>
+    <Tooltip content={title} side="bottom">
       <IconButton
-        size={size}
+        aria-label={ariaLabel ?? (typeof title === 'string' ? title : undefined)}
         color={color}
-        sx={{
-          ...(isMobile()
-            ? {
-                padding: '8px',
-                backgroundColor: theme.palette.background.paper,
-                '&:hover': {
-                  backgroundColor: theme.palette.primary.contrastText,
-                },
-              }
-            : {}),
-          ...sx,
-        }}
         onClick={onClick}
-        style={{
-          cursor: 'pointer',
-        }}
+        className={`${isMobile() ? 'bg-(--color-surface) p-2! hover:bg-(--color-primary-fg)' : ''} ${className ?? ''}`}
       >
         {icon}
       </IconButton>
-    </HtmlTooltip>
+    </Tooltip>
   )
 }
 
@@ -130,7 +114,6 @@ export function Actions({
   orientation?: 'column' | 'row'
   includeMenuToggle?: boolean
 }) {
-  const theme = useTheme()
   const creagenEditor = useCreagenEditor()
   const head = useHead()
   useForceUpdateOnEditorEvent('params:config')
@@ -157,17 +140,9 @@ export function Actions({
   const iconSize = iconPixelSize + 'px'
   const isMobileDevice = isMobile()
 
-  const fullscreenActionButtonSx = useMemo(
-    () =>
-      isFullscreen
-        ? {
-            color: theme.palette.common.white,
-            '&:hover': {
-              color: theme.palette.primary.main,
-            },
-          }
-        : undefined,
-    [isFullscreen, theme.palette.common.white, theme.palette.primary.main],
+  const fullscreenActionButtonClass = useMemo(
+    () => (isFullscreen ? 'text-white! hover:text-(--color-primary)!' : ''),
+    [isFullscreen],
   )
 
   const buttons = useMemo(() => {
@@ -181,7 +156,7 @@ export function Actions({
           key="qr"
           title={showQR ? 'Disable controller QR' : 'Enable controller QR'}
           color={showQR ? 'primary' : isFullscreen ? 'inherit' : 'default'}
-          sx={fullscreenActionButtonSx}
+          className={fullscreenActionButtonClass}
           icon={<QrCode size={iconSize} />}
           onClick={() => creagenEditor.executeCommand('sandbox.toggleQR')}
         />
@@ -189,13 +164,9 @@ export function Actions({
       exportEnabled ? (
         <Export
           key="export"
-          color={
-            isFullscreen
-              ? theme.palette.common.white
-              : theme.palette.primary.main
-          }
+          color={color}
           size={iconSize}
-          isFullscreen={isFullscreen}
+          className={fullscreenActionButtonClass}
         />
       ) : null,
       !isMobileDevice && !creagenEditor.storage.remote ? (
@@ -204,7 +175,7 @@ export function Actions({
           title="Copy shareable link"
           icon={<Share2 size={iconSize} />}
           color={color}
-          sx={fullscreenActionButtonSx}
+          className={fullscreenActionButtonClass}
           onClick={() => shareCode(creagenEditor)}
         />
       ) : null,
@@ -214,7 +185,7 @@ export function Actions({
           title="Toggle menu"
           icon={<BookOpen size={iconPixelSize - 6 + 'px'} />}
           color={color}
-          sx={{ ...fullscreenActionButtonSx, padding: '11px' }}
+          className={`${fullscreenActionButtonClass} p-2.75!`}
           onClick={toggleMenu}
         />
       ) : null,
@@ -224,7 +195,7 @@ export function Actions({
           title="Copy link to this current version"
           icon={<Pin size={iconSize} />}
           color={color}
-          sx={fullscreenActionButtonSx}
+          className={fullscreenActionButtonClass}
           onClick={() => pinVersion(creagenEditor)}
         />
       ) : null,
@@ -232,6 +203,7 @@ export function Actions({
         <ActionButton
           key="fullscreen"
           color={color}
+          ariaLabel={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
           title={
             <KeybindHint
               label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
@@ -248,7 +220,7 @@ export function Actions({
               <Maximize2 size={iconSize} />
             )
           }
-          sx={fullscreenActionButtonSx}
+          className={fullscreenActionButtonClass}
           onClick={() =>
             creagenEditor.executeCommand('editor.toggleFullscreen')
           }
@@ -260,13 +232,14 @@ export function Actions({
           title="Freeze Sandbox"
           icon={<Square size={iconSize} />}
           color={color}
-          sx={fullscreenActionButtonSx}
+          className={fullscreenActionButtonClass}
           onClick={() => creagenEditor.executeCommand('editor.freeze')}
         />
       ) : null,
       <ActionButton
         key="run"
         color={color}
+        ariaLabel="Run code"
         title={
           <KeybindHint
             label="Run code"
@@ -275,8 +248,7 @@ export function Actions({
           />
         }
         icon={<Play size={iconSize} />}
-        size="medium"
-        sx={fullscreenActionButtonSx}
+        className={`${fullscreenActionButtonClass} p-2!`}
         onClick={() => creagenEditor.executeCommand('editor.run')}
       />,
     ].filter((button): button is React.ReactElement => button !== null)
@@ -286,11 +258,9 @@ export function Actions({
     controllerEnabled,
     creagenEditor,
     showQR,
-    fullscreenActionButtonSx,
+    fullscreenActionButtonClass,
     iconSize,
     exportEnabled,
-    theme.palette.common.white,
-    theme.palette.primary.main,
     includeMenuToggle,
     iconPixelSize,
     toggleMenu,

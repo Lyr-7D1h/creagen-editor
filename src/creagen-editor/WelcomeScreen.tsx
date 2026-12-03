@@ -1,12 +1,10 @@
+import { Button } from '@ui/Button'
 import {
-  Button,
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
   DialogTitle,
-  Typography,
-} from '@mui/material'
+} from '@ui/Dialog'
 import { useWelcome } from '../events/useEditorEvents'
 import { editorEvents } from '../events/events'
 import { isMobile } from './isMobile'
@@ -23,27 +21,19 @@ export function WelcomeScreen() {
     <Dialog
       open={open}
       onClose={handleClose}
-      fullWidth
-      maxWidth="sm"
-      slotProps={{ backdrop: { sx: { backdropFilter: 'blur(4px)' } } }}
-      sx={{
-        '& .MuiDialog-container': {
-          alignItems: 'flex-start',
-          paddingTop: '15vh',
-        },
-      }}
+      className="top-[15vh]! max-w-150! translate-y-0!"
     >
       <DialogTitle>Welcome to Creagen Editor!</DialogTitle>
       <DialogContent>
-        <DialogContentText>
+        <p className="text-sm text-(--color-text-secondary)">
           This is a creative coding web editor with a focus on being minimal,
           customizable, fast and powerful. Its goal is to provide easy
           accessibility to make and share creative coding projects.
-        </DialogContentText>
-        <Typography variant="h6" sx={{ mt: 2 }}>
+        </p>
+        <h6 className="mt-4 text-base font-semibold text-(--color-text-primary)">
           Getting Started
-        </Typography>
-        <DialogContentText component="div">
+        </h6>
+        <div className="text-sm text-(--color-text-secondary)">
           {mobile ? (
             <ol>
               <li>
@@ -63,19 +53,17 @@ export function WelcomeScreen() {
               </li>
               <li>
                 In the <b>Menu</b>{' '}
-                <span style={{ color: 'grey', fontSize: '0.9rem' }}>
+                <span className="text-[0.9rem] text-(--color-text-disabled)">
                   (Sideways arrow in the top left corner)
                 </span>
                 : Add dependencies, Manage sketch versions, Manage settings, Change keybindings and more
               </li>
             </ol>
           )}
-        </DialogContentText>
+        </div>
       </DialogContent>
       <DialogActions>
-        <Button onClick={handleClose} variant="contained">
-          Got it
-        </Button>
+        <Button onClick={handleClose}>Got it</Button>
       </DialogActions>
     </Dialog>
   )

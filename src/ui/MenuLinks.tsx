@@ -1,59 +1,55 @@
 import { FileText, Bug, GitFork } from 'lucide-react'
-import { IconButton } from '@mui/material'
-import { HtmlTooltip } from '../editor/HtmlTooltip'
+import { IconButton } from '@ui/IconButton'
+import { Tooltip } from '@ui/Tooltip'
 import { DiscordIcon } from '../menu/DiscordIcon'
 
 export function MenuLinks() {
   return (
     <div>
-      <HtmlTooltip title="Documentation">
+      <Tooltip content="Documentation" side="bottom">
         <IconButton
-          size="small"
-          component="a"
+          aria-label="Documentation"
           href="https://creagen.dev/docs/"
           target="_blank"
-          sx={{ padding: '5px' }}
           rel="noopener noreferrer"
+          className="p-1.25"
         >
-          <FileText size={18}  />
+          <FileText size={18} />
         </IconButton>
-      </HtmlTooltip>
-      <HtmlTooltip title="Join our discord">
+      </Tooltip>
+      <Tooltip content="Join our discord" side="bottom">
         <IconButton
-          size="small"
-          component="a"
+          aria-label="Join our discord"
           href="https://discord.gg/dJcSMZeU4M"
           target="_blank"
-          sx={{ padding: '5px' }}
           rel="noopener noreferrer"
+          className="p-1.25"
         >
-          <DiscordIcon style={{ fontSize: '1.1rem' }} />
+          <DiscordIcon className="size-[1.1rem]" />
         </IconButton>
-      </HtmlTooltip>
-      <HtmlTooltip title="Its open-source!">
+      </Tooltip>
+      <Tooltip content="Its open-source!" side="bottom">
         <IconButton
-          size="small"
-          component="a"
+          aria-label="Its open-source!"
           href="https://github.com/Lyr-7D1h/creagen-editor"
           target="_blank"
-          sx={{ padding: '5px' }}
           rel="noopener noreferrer"
+          className="p-1.25"
         >
-          <GitFork size={18}  />
+          <GitFork size={18} />
         </IconButton>
-      </HtmlTooltip>
-      <HtmlTooltip title="Report a bug">
+      </Tooltip>
+      <Tooltip content="Report a bug" side="bottom">
         <IconButton
-          size="small"
-          component="a"
+          aria-label="Report a bug"
           href="https://github.com/Lyr-7D1h/creagen-editor/issues"
           target="_blank"
-          sx={{ padding: '5px' }}
           rel="noopener noreferrer"
+          className="p-1.25"
         >
-          <Bug size={18}  />
+          <Bug size={18} />
         </IconButton>
-      </HtmlTooltip>
+      </Tooltip>
     </div>
   )
 }

@@ -1,4 +1,3 @@
-import { useTheme } from '@mui/material'
 import { useEffect, useRef } from 'react'
 import { useCreagenEditor } from '../creagen-editor/CreagenContext'
 import { useSettings } from '../events/useEditorEvents'
@@ -27,7 +26,6 @@ export function EditorView({
   const themeSetting = useSettings('editor.theme')
   const editorContentRef = useRef<HTMLDivElement>(null)
   const vimStatusRef = useRef<HTMLDivElement>(null)
-  const theme = useTheme()
 
   // Update editor theme os mode changes, regular setting changes are detected by settings hook
   useEffect(() => {
@@ -93,7 +91,7 @@ export function EditorView({
             right: 0,
             textAlign: 'center',
             fontSize: '0.875rem',
-            color: fullscreen ? 'black' : theme.palette.text.primary,
+            color: fullscreen ? 'black' : 'var(--color-text-primary)',
             fontFamily: 'monospace',
             pointerEvents: 'none',
           }}

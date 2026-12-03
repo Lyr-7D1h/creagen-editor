@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
-import { IconButton } from '@mui/material'
-import { HtmlTooltip } from './HtmlTooltip'
+import { IconButton } from '@ui/IconButton'
+import { Tooltip } from '@ui/Tooltip'
 
 export function AddBookmarkButton({
   onClick,
@@ -10,25 +10,15 @@ export function AddBookmarkButton({
   disabled?: boolean
 }) {
   return (
-    <HtmlTooltip title="Add bookmark">
+    <Tooltip content="Add bookmark" side="bottom">
       <IconButton
         onClick={onClick}
         disabled={disabled}
-        sx={{
-          padding: '1px',
-          margin: 0,
-          marginLeft: '-2px',
-          color: 'inherit',
-          width: '16px',
-          height: '16px',
-          '&:hover': {
-            backgroundColor: 'darkgray',
-          },
-        }}
-        size="small"
+        aria-label="Add bookmark"
+        className="-ml-0.5! size-4! p-0! text-inherit! hover:bg-[darkgray]!"
       >
-        <Plus size={12}  />
+        <Plus size={12} />
       </IconButton>
-    </HtmlTooltip>
+    </Tooltip>
   )
 }

@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
 
-export type AlertSeverity = 'success' | 'error' | 'info'
+export type AlertSeverity = 'success' | 'error' | 'info' | 'warning'
 
 const styles: Record<
   AlertSeverity,
@@ -19,19 +19,29 @@ const styles: Record<
     Icon: Info,
     container: 'bg-(--color-bg-hover) text-(--color-icon-info)',
   },
+  warning: {
+    Icon: AlertTriangle,
+    container: 'bg-(--color-bg-warn) text-(--color-icon-warn)',
+  },
 }
 
 interface AlertProps {
   severity: AlertSeverity
   onClose?: () => void
+  className?: string
   children: ReactNode
 }
 
-export function Alert({ severity, onClose, children }: AlertProps) {
+export function Alert({
+  severity,
+  onClose,
+  className = '',
+  children,
+}: AlertProps) {
   const { Icon, container } = styles[severity]
   return (
     <div
-      className={`flex items-start gap-2 rounded-md border border-current px-3 py-2 text-sm ${container}`}
+      className={`flex items-start gap-2 rounded-md border border-current px-3 py-2 text-sm ${container} ${className}`}
     >
       <Icon className="mt-0.5 size-4 shrink-0" />
       <div className="flex-1 self-center text-(--color-text-primary)">

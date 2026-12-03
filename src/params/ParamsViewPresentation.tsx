@@ -4,24 +4,16 @@ import {
   RotateCcw,
   Shuffle,
 } from 'lucide-react'
-import type { SelectChangeEvent } from '@mui/material'
-import {
-  Box,
-  Checkbox,
-  FormControlLabel,
-  IconButton,
-  MenuItem,
-  Select,
-  Slider,
-  Stack,
-  Switch,
-  TextField,
-  Tooltip,
-  Typography,
-} from '@mui/material'
+import { Checkbox } from '@ui/Checkbox'
+import { IconButton } from '@ui/IconButton'
+import { Tooltip } from '@ui/Tooltip'
+import { Select } from '@ui/Select'
+import { Slider } from '@ui/Slider'
+import { Stack } from '@ui/Stack'
+import { Switch } from '@ui/Switch'
+import { TextField } from '@ui/TextField'
 import React from 'react'
 import { generateHumanReadableName } from '../creagen-editor/generateHumanReadableName'
-import { HtmlTooltip } from '../editor/HtmlTooltip'
 import type { ParamConfig } from './Params'
 import { Params } from './Params'
 
@@ -45,7 +37,7 @@ function StringInput({
 
   return (
     <TextField
-      fullWidth
+      className="w-full"
       value={localValue}
       onChange={(e) => setLocalValue(e.target.value)}
       onBlur={commit}
@@ -54,7 +46,6 @@ function StringInput({
           commit()
         }
       }}
-      size="small"
     />
   )
 }
@@ -84,9 +75,9 @@ function SeedInput({
   }
 
   return (
-    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+    <Stack direction="row" spacing={0.5} className="items-center">
       <TextField
-        fullWidth
+        className="w-full"
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}
         onBlur={commit}
@@ -95,12 +86,11 @@ function SeedInput({
             commit()
           }
         }}
-        size="small"
         placeholder="Enter seed value"
       />
-      <Tooltip title="Generate new seed">
-        <IconButton onClick={handleGenerateNew} size="small" sx={{ p: 0.5 }}>
-          <RefreshCw size={16}  />
+      <Tooltip content="Generate new seed" side="bottom">
+        <IconButton onClick={handleGenerateNew} aria-label="Generate new seed">
+          <RefreshCw size={16} />
         </IconButton>
       </Tooltip>
     </Stack>
@@ -130,34 +120,19 @@ function ColorInput({
   }
 
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-      <Box
-        component="input"
+    <Stack direction="row" spacing={1} className="items-center">
+      <input
         type="color"
         value={
           localValue.length === 7 || localValue.length === 9
             ? localValue.substring(0, 7)
             : localValue
         }
-        onChange={(e) => handleChange((e.target).value)}
-        sx={{
-          width: 50,
-          height: 32,
-          border: '1px solid',
-          borderColor: 'divider',
-          borderRadius: 0.5,
-          cursor: 'pointer',
-          '&::-webkit-color-swatch-wrapper': {
-            padding: 0,
-          },
-          '&::-webkit-color-swatch': {
-            border: 'none',
-            borderRadius: 0.5,
-          },
-        }}
+        onChange={(e) => handleChange(e.target.value)}
+        className="h-8 w-12.5 cursor-pointer rounded border border-(--color-border) [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded [&::-webkit-color-swatch]:border-none"
       />
       <TextField
-        fullWidth
+        className="w-full"
         value={localValue}
         onChange={(e) => {
           const val = e.target.value
@@ -169,13 +144,8 @@ function ColorInput({
             handleChange((e.target as HTMLInputElement).value)
           }
         }}
-        size="small"
         placeholder="#000000"
-        slotProps={{
-          htmlInput: {
-            style: { fontFamily: 'monospace' },
-          },
-        }}
+        style={{ fontFamily: 'monospace' }}
       />
     </Stack>
   )
@@ -235,15 +205,10 @@ function IntegerInput({
           commit()
         }
       }}
-      slotProps={{
-        htmlInput: {
-          min,
-          max,
-          step: 1,
-        },
-      }}
-      size="small"
-      fullWidth
+      min={min}
+      max={max}
+      step={1}
+      className="w-full"
       error={!isValid}
       helperText={
         !isValid
@@ -258,11 +223,11 @@ function IntegerInput({
   }
 
   return (
-    <Stack direction="column" spacing={0.5} sx={{ width: '100%' }}>
+    <Stack spacing={0.5} className="w-full">
       {textField}
       <Slider
         value={value}
-        onChangeCommitted={(_, newValue) => {
+        onChangeCommitted={(newValue) => {
           if (
             typeof newValue === 'number' &&
             Params.isValidValue(config, newValue)
@@ -270,11 +235,9 @@ function IntegerInput({
             onChange(newValue)
           }
         }}
-        min={min}
-        max={max}
+        min={min!}
+        max={max!}
         step={1}
-        valueLabelDisplay="auto"
-        size="small"
       />
     </Stack>
   )
@@ -335,15 +298,10 @@ function FloatInput({
           commit()
         }
       }}
-      slotProps={{
-        htmlInput: {
-          min,
-          max,
-          step,
-        },
-      }}
-      size="small"
-      fullWidth
+      min={min}
+      max={max}
+      step={step}
+      className="w-full"
       error={!isValid}
       helperText={
         !isValid
@@ -358,11 +316,11 @@ function FloatInput({
   }
 
   return (
-    <Stack direction="column" spacing={0.5} sx={{ width: '100%' }}>
+    <Stack spacing={0.5} className="w-full">
       {textField}
       <Slider
         value={value}
-        onChangeCommitted={(_, newValue) => {
+        onChangeCommitted={(newValue) => {
           if (
             typeof newValue === 'number' &&
             Params.isValidValue(config, newValue)
@@ -370,11 +328,9 @@ function FloatInput({
             onChange(newValue)
           }
         }}
-        min={min}
-        max={max}
+        min={min!}
+        max={max!}
         step={step}
-        valueLabelDisplay="auto"
-        size="small"
       />
     </Stack>
   )
@@ -449,15 +405,10 @@ function RangeInput({
         type="number"
         value={localMinValue}
         onChange={(e) => handleMinChange(e.target.value)}
-        slotProps={{
-          htmlInput: {
-            min,
-            max: value[1],
-            step,
-          },
-        }}
-        size="small"
-        fullWidth
+        min={min}
+        max={value[1]}
+        step={step}
+        className="w-full"
         error={!isMinValid}
         helperText={!isMinValid ? `Invalid` : undefined}
       />
@@ -465,15 +416,10 @@ function RangeInput({
         type="number"
         value={localMaxValue}
         onChange={(e) => handleMaxChange(e.target.value)}
-        slotProps={{
-          htmlInput: {
-            min: value[0],
-            max,
-            step,
-          },
-        }}
-        size="small"
-        fullWidth
+        min={value[0]}
+        max={max}
+        step={step}
+        className="w-full"
         error={!isMaxValid}
         helperText={!isMaxValid ? `Invalid` : undefined}
       />
@@ -545,21 +491,16 @@ function RangeSliderInput({
   }
 
   return (
-    <Stack direction="column" spacing={0.5} sx={{ width: '100%' }}>
+    <Stack spacing={0.5} className="w-full">
       <Stack direction="row" spacing={0.5}>
         <TextField
           type="number"
           value={localMinValue}
           onChange={(e) => handleMinChange(e.target.value)}
-          slotProps={{
-            htmlInput: {
-              min,
-              max: value[1],
-              step,
-            },
-          }}
-          size="small"
-          fullWidth
+          min={min}
+          max={value[1]}
+          step={step}
+          className="w-full"
           error={!isMinValid}
           helperText={!isMinValid ? `Invalid` : undefined}
         />
@@ -567,32 +508,25 @@ function RangeSliderInput({
           type="number"
           value={localMaxValue}
           onChange={(e) => handleMaxChange(e.target.value)}
-          slotProps={{
-            htmlInput: {
-              min: value[0],
-              max,
-              step,
-            },
-          }}
-          size="small"
-          fullWidth
+          min={value[0]}
+          max={max}
+          step={step}
+          className="w-full"
           error={!isMaxValid}
           helperText={!isMaxValid ? `Invalid` : undefined}
         />
       </Stack>
       <Slider
         value={value}
-        onChangeCommitted={(_, newValue) => {
+        onChangeCommitted={(newValue) => {
           const val = newValue as [number, number]
           if (Params.isValidValue(config, val)) {
             onChange(val)
           }
         }}
-        min={min}
-        max={max}
+        min={min ?? 0}
+        max={max ?? 1}
         step={step}
-        valueLabelDisplay="auto"
-        size="small"
       />
     </Stack>
   )
@@ -614,8 +548,7 @@ function ParamControl({
       control = (
         <Switch
           checked={Boolean(value)}
-          onChange={(e) => onChange(e.target.checked)}
-          size="small"
+          onCheckedChange={onChange}
         />
       )
       break
@@ -704,43 +637,26 @@ function ParamControl({
         ''
 
       control = (
-        <Box
-          sx={{
-            display: 'grid',
+        <div
+          className="grid gap-1"
+          style={{
             gridTemplateColumns: `repeat(${config.columns ?? 2}, 1fr)`,
-            gap: 0.5,
           }}
         >
           {Object.keys(items).map((key) => (
-            <Box
+            <div
               key={key}
               onClick={() => onChange(items[key])}
-              sx={{
-                px: 1,
-                py: 0.5,
-                border: 1,
-                borderColor: selectedKey === key ? 'primary.main' : 'divider',
-                bgcolor: selectedKey === key ? 'primary.main' : 'transparent',
-                color:
-                  selectedKey === key ? 'primary.contrastText' : 'text.primary',
-                borderRadius: 0.5,
-                cursor: 'pointer',
-                textAlign: 'center',
-                fontSize: '0.75rem',
-                fontFamily: 'monospace',
-                userSelect: 'none',
-                transition: 'all 0.2s',
-                '&:hover': {
-                  borderColor: 'primary.main',
-                  bgcolor:
-                    selectedKey === key ? 'primary.dark' : 'action.hover',
-                },
-              }}
+              className={`cursor-pointer rounded-sm px-2 py-1 text-center font-mono text-xs transition-all select-none ${
+                selectedKey === key
+                  ? 'border border-(--color-primary) bg-(--color-primary) text-(--color-primary-fg) hover:bg-(--color-primary-hover)'
+                  : 'border border-(--color-border) text-(--color-text-primary) hover:border-(--color-primary) hover:bg-(--color-bg-hover)'
+              }`}
             >
               {key}
-            </Box>
+            </div>
           ))}
-        </Box>
+        </div>
       )
       break
     }
@@ -753,22 +669,16 @@ function ParamControl({
 
     default:
       control = (
-        <Typography variant="body2" sx={{ color: 'text.primary' }}>
+        <span className="text-sm text-(--color-text-primary)">
           Unknown parameter type
-        </Typography>
+        </span>
       )
   }
 
   return (
-    <Box
-      sx={{
-        minHeight: 32,
-        display: 'flex',
-        alignItems: 'center',
-      }}
-    >
+    <div className="flex min-h-8 items-center">
       {control}
-    </Box>
+    </div>
   )
 }
 
@@ -786,12 +696,15 @@ function ParamItem({
   onChange: (newValue: unknown) => void
 }) {
   const label = (
-    <Box sx={{ minWidth: compact ? 'auto' : 120, flexShrink: 0 }}>
-      <Typography
-        variant="caption"
-        component="div"
-        noWrap={compact}
-        sx={{ fontWeight: 500, color: 'text.primary' }}
+    <div
+      className={`shrink-0 ${
+        compact ? 'min-w-auto' : 'min-w-30'
+      }`}
+    >
+      <div
+        className={`font-medium text-(--color-text-primary) ${
+          compact ? 'text-xs truncate' : 'text-xs'
+        }`}
       >
         {paramKey}
         {compact &&
@@ -799,63 +712,46 @@ function ParamItem({
             config.type === 'float' ||
             config.type === 'range' ||
             config.type === 'range-slider') && (
-            <Typography
-              component="span"
-              variant="caption"
-              sx={{ ml: 1, color: 'text.primary', fontWeight: 400 }}
-            >
+            <span className="ml-1 font-normal text-(--color-text-primary)">
               {config.type === 'range' || config.type === 'range-slider'
                 ? `[${(value as [number, number])[0]}, ${(value as [number, number])[1]}]`
                 : String(value)}
-            </Typography>
+            </span>
           )}
-      </Typography>
+      </div>
       {!compact &&
         (config.type === 'integer' ||
           config.type === 'float' ||
           config.type === 'range' ||
           config.type === 'range-slider') && (
-          <Typography
-            variant="caption"
-            sx={{ color: 'text.primary', fontWeight: 400 }}
-          >
+          <div className="text-xs font-normal text-(--color-text-primary)">
             {config.type === 'range' || config.type === 'range-slider'
               ? `[${(value as [number, number])[0]}, ${(value as [number, number])[1]}]`
               : String(value)}
-          </Typography>
+          </div>
         )}
-    </Box>
+    </div>
   )
 
   const control = (
-    <Box
-      sx={{ flex: compact ? 'unset' : 1, maxWidth: compact ? 'unset' : 400 }}
+    <div
+      className={compact ? '' : 'max-w-100'}
+      style={{ flex: compact ? 'unset' : 1 }}
     >
       <ParamControl config={config} value={value} onChange={onChange} />
-    </Box>
+    </div>
   )
 
   return (
-    <Box
-      sx={{
-        py: 0.5,
-        px: 1,
-        bgcolor: (theme) =>
-          !compact
-            ? null
-            : theme.palette.mode === 'light'
-              ? theme.palette.grey[50]
-              : theme.palette.background.paper,
-        borderRadius: 1,
-        minWidth: compact ? 'fit-content' : 'unset',
-        display: 'flex',
-        alignItems: 'center',
-        gap: compact ? 0 : 2,
-        flexDirection: compact ? 'column' : 'row',
-      }}
+    <div
+      className={`flex items-center rounded ${
+        compact
+          ? 'flex-col gap-0 border border-(--color-border) bg-(--color-bg-hover) px-2 py-1'
+          : 'flex-row gap-4 px-2 py-1'
+      }`}
     >
       {compact ? (
-        <Stack spacing={0.5} sx={{ width: '100%' }}>
+        <Stack spacing={0.5} className="w-full">
           {label}
           {control}
         </Stack>
@@ -865,7 +761,7 @@ function ParamItem({
           {control}
         </>
       )}
-    </Box>
+    </div>
   )
 }
 
@@ -895,150 +791,102 @@ export function ParamsViewPresentation({
   onAutoRenderChange?: (autoRender: boolean) => void
 }) {
   return (
-    <Box
-      sx={{
-        height: '100%',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
+    <div className="flex h-full flex-col overflow-hidden">
       <Stack
         direction="row"
         spacing={1}
-        sx={{
-          flexShrink: 0,
-          pr: 0.5,
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-        }}
+        className="shrink-0 items-center justify-end pr-0.5 pb-4"
       >
-        <Tooltip title="Reset all to defaults">
+        <Tooltip content="Reset all to defaults" side="bottom">
           <span>
             <IconButton
               onClick={onResetToDefaults}
-              size="small"
-              sx={{ p: 0.5 }}
+              aria-label="Reset all to defaults"
               disabled={configs.size === 0}
             >
-              <RotateCcw size={16}  />
+              <RotateCcw size={16} />
             </IconButton>
           </span>
         </Tooltip>
-        <Tooltip title="Randomize all parameters">
+        <Tooltip content="Randomize all parameters" side="bottom">
           <span>
             <IconButton
               onClick={onRandomizeAll}
-              size="small"
-              sx={{ p: 0.5 }}
+              aria-label="Randomize all parameters"
               disabled={configs.size === 0}
               color={regenIntervalMs > 0 ? 'primary' : 'default'}
             >
-              <Shuffle size={16}  />
+              <Shuffle size={16} />
             </IconButton>
           </span>
         </Tooltip>
         <Select
-          size="small"
           value={String(regenIntervalMs)}
-          onChange={(e: SelectChangeEvent<string>) =>
-            onRegenIntervalChange(Number(e.target.value))
-          }
+          onChange={(e) => onRegenIntervalChange(Number(e.target.value))}
           disabled={configs.size === 0}
-          sx={{ ml: 0.5, width: 88 }}
-        >
-          <MenuItem value={'0'}>Off</MenuItem>
-          <MenuItem value={'1000'}>1s</MenuItem>
-          <MenuItem value={'2000'}>2s</MenuItem>
-          <MenuItem value={'3000'}>3s</MenuItem>
-          <MenuItem value={'5000'}>5s</MenuItem>
-          <MenuItem value={'8000'}>8s</MenuItem>
-          <MenuItem value={'13000'}>13s</MenuItem>
-        </Select>
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={compactLayout}
-              onChange={(e) => onCompactLayoutChange(e.target.checked)}
-              size="small"
-            />
-          }
-          label={
-            <Typography variant="caption" sx={{ color: 'text.primary' }}>
-              Compact
-            </Typography>
-          }
-          sx={{ mr: 0 }}
+          options={[
+            { value: '0', label: 'Off' },
+            { value: '1000', label: '1s' },
+            { value: '2000', label: '2s' },
+            { value: '3000', label: '3s' },
+            { value: '5000', label: '5s' },
+            { value: '8000', label: '8s' },
+            { value: '13000', label: '13s' },
+          ]}
+          className="ml-0.5 w-22!"
+        />
+        <Checkbox
+          checked={compactLayout}
+          onChange={onCompactLayoutChange}
+          label="Compact"
         />
         {autoRender != null && onAutoRenderChange != null && (
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={autoRender}
-                onChange={(e) => onAutoRenderChange(e.target.checked)}
-                size="small"
-              />
-            }
-            label={
-              <Typography variant="caption" sx={{ color: 'text.primary' }}>
-                Auto render
-              </Typography>
-            }
-            sx={{ mr: 0 }}
+          <Checkbox
+            checked={autoRender}
+            onChange={onAutoRenderChange}
+            label="Auto render"
           />
         )}
-        <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center' }}>
-          <HtmlTooltip
-            title={
-              <Box>
-                <Typography variant="body2">
+        <div className="hidden items-center sm:flex">
+          <Tooltip
+            content={
+              <div>
+                <p className="text-sm">
                   Add controls by calling <strong>useParam()</strong> inside
                   your sketch. The first argument is the parameter type and the
                   second argument is an options object (such as default, min,
                   max, step, items, or format).
-                </Typography>
-                <Typography variant="body2" sx={{ mt: 0.75 }}>
+                </p>
+                <p className="mt-1.5 text-sm">
                   Every call automatically creates a matching control in this
                   panel and keeps its value in sync with your code.
-                </Typography>
-                <Typography
-                  variant="caption"
-                  component="div"
-                  sx={{
-                    fontFamily: 'monospace',
-                    mt: 1,
-                    whiteSpace: 'pre-line',
-                  }}
-                >
+                </p>
+                <p className="mt-2 font-mono text-xs whitespace-pre-line">
                   {`const count = useParam('integer', { min: 0, max: 100, default: 12 })\nconst speed = useParam('float', { min: 0, max: 2, step: 0.01, default: 0.5 })\nconst color = useParam('color', { default: '#ff6600' })`}
-                </Typography>
-              </Box>
+                </p>
+              </div>
             }
+            className="max-w-125!"
+            side="bottom"
           >
-            <IconButton size="small" sx={{ p: 0.5 }}>
-              <HelpCircle size={16}  />
+            <IconButton aria-label="Help">
+              <HelpCircle size={16} />
             </IconButton>
-          </HtmlTooltip>
-        </Box>
+          </Tooltip>
+        </div>
       </Stack>
 
-      <Box
-        sx={{
-          display: 'flex',
-          flexWrap: compactLayout ? 'wrap' : 'nowrap',
-          flexDirection: compactLayout ? 'row' : 'column',
-          gap: 1,
-          alignContent: 'flex-start',
-          overflow: 'auto',
-          flex: 1,
-          minHeight: 0,
-          p: 1,
-        }}
+      <div
+        className={`flex min-h-0 flex-1 gap-2 overflow-auto p-2 ${
+          compactLayout
+            ? 'flex-row flex-wrap content-start'
+            : 'flex-col'
+        }`}
       >
         {configs.size === 0 ? (
-          <Typography variant="body2" sx={{ color: 'text.primary', p: 1 }}>
+          <p className="p-2 text-sm text-(--color-text-primary)">
             No parameters defined
-          </Typography>
+          </p>
         ) : (
           [...configs.keys()].map((key, index) => (
             <ParamItem
@@ -1051,7 +899,7 @@ export function ParamsViewPresentation({
             />
           ))
         )}
-      </Box>
-    </Box>
+      </div>
+    </div>
   )
 }

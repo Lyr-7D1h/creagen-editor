@@ -2,20 +2,29 @@ import * as PopoverPrimitive from '@radix-ui/react-popover'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import { useEffect, useState, type ReactNode } from 'react'
 
+type Side = 'top' | 'right' | 'bottom' | 'left'
+
 interface TooltipProps {
   content: ReactNode
   children: ReactNode
+  side?: Side
+  className?: string
 }
 
 const CONTENT_CLASS =
-  'z-50 max-w-75 rounded-md border border-(--color-border) bg-(--color-surface) px-2 py-1.5 text-xs text-(--color-text-primary) shadow-lg'
+  'z-120 max-w-75 rounded-md border border-(--color-border) bg-(--color-surface) px-2 py-1.5 text-xs text-(--color-text-primary) shadow-lg'
 
 function isCoarsePointer(): boolean {
   if (typeof window === 'undefined') return false
   return window.matchMedia('(pointer: coarse)').matches
 }
 
-export function Tooltip({ content, children }: TooltipProps) {
+export function Tooltip({
+  content,
+  children,
+  side = 'right',
+  className = '',
+}: TooltipProps) {
   const [isTouch, setIsTouch] = useState(isCoarsePointer)
 
   useEffect(() => {
@@ -35,10 +44,10 @@ export function Tooltip({ content, children }: TooltipProps) {
         <PopoverPrimitive.Trigger asChild>{children}</PopoverPrimitive.Trigger>
         <PopoverPrimitive.Portal>
           <PopoverPrimitive.Content
-            side="right"
+            side={side}
             sideOffset={6}
             align="start"
-            className={CONTENT_CLASS}
+            className={`${CONTENT_CLASS} ${className}`}
           >
             {content}
           </PopoverPrimitive.Content>
@@ -52,9 +61,9 @@ export function Tooltip({ content, children }: TooltipProps) {
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content
-          side="right"
+          side={side}
           sideOffset={6}
-          className={CONTENT_CLASS}
+          className={`${CONTENT_CLASS} ${className}`}
         >
           {content}
           <TooltipPrimitive.Arrow className="fill-(--color-surface)" />

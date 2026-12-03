@@ -1,4 +1,3 @@
-import { IconButton, Tooltip } from '@mui/material'
 import { Allotment } from 'allotment'
 import 'allotment/dist/style.css'
 import { ChevronUp, Settings } from 'lucide-react'
@@ -14,6 +13,8 @@ import { Monitor } from '../monitor/Monitor'
 import { ParamsView } from '../params/ParamsView'
 import { SandboxView } from '../sandbox/SandboxView'
 import { useLocalStorage } from '../storage/useLocalStorage'
+import { IconButton } from '@ui/IconButton'
+import { Tooltip } from '@ui/Tooltip'
 import { Actions } from './Actions'
 import { useCreagenEditor } from './CreagenContext'
 import { QR } from './QR'
@@ -93,21 +94,11 @@ export function CreagenEditorViewSplit() {
                         active={!fullscreen}
                       />
                       {!controlOpen && !fullscreen && (
-                        <Tooltip title="Open Control Panel" placement="left">
+                        <Tooltip content="Open Control Panel" side="left">
                           <IconButton
-                            size="small"
+                            aria-label="Open Control Panel"
                             onClick={() => setControlOpen(true)}
-                            sx={{
-                              position: 'absolute',
-                              right: 15,
-                              bottom: 10,
-                              backgroundColor: 'background.paper',
-                              boxShadow: 1,
-                              '&:hover': {
-                                backgroundColor: 'action.hover',
-                                boxShadow: 2,
-                              },
-                            }}
+                            className="absolute right-3.75 bottom-2.5 bg-(--color-surface) shadow-sm hover:text-(--color-primary)! hover:bg-(--color-bg-hover) hover:shadow-md"
                           >
                             <ChevronUp size={16} />
                           </IconButton>
@@ -156,21 +147,11 @@ export function CreagenEditorViewSplit() {
                         active={fullscreen && !hideAll}
                       />
                       {!controlOpen && (
-                        <Tooltip title="Open Control Panel" placement="left">
+                        <Tooltip content="Open Control Panel" side="left">
                           <IconButton
-                            size="small"
+                            aria-label="Open Control Panel"
                             onClick={() => setControlOpen(true)}
-                            sx={{
-                              position: 'absolute',
-                              bottom: 8,
-                              right: 8,
-                              backgroundColor: 'background.paper',
-                              boxShadow: 1,
-                              '&:hover': {
-                                backgroundColor: 'action.hover',
-                                boxShadow: 2,
-                              },
-                            }}
+                            className="absolute right-2 bottom-2 bg-(--color-surface) shadow-sm hover:text-(--color-primary)! hover:bg-(--color-bg-hover) hover:shadow-md"
                           >
                             <Settings size={16} />
                           </IconButton>

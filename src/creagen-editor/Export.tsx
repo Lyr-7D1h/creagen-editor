@@ -1,18 +1,9 @@
 import { Download, ChevronDown } from 'lucide-react'
-import {
-  Box,
-  CircularProgress,
-  Collapse,
-  IconButton,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemText,
-  useTheme,
-} from '@mui/material'
 import JSZip from 'jszip'
 import { useState } from 'react'
-import { HtmlTooltip } from '../editor/HtmlTooltip'
+import { IconButton } from '@ui/IconButton'
+import { Spinner } from '@ui/Spinner'
+import { Tooltip } from '@ui/Tooltip'
 import {
   useActiveBookmark,
   useEditorEvent,
@@ -21,17 +12,17 @@ import {
 } from '../events/useEditorEvents'
 import { logger } from '../logs/logger'
 import { useCreagenEditor } from './CreagenContext'
+import { isMobile } from './isMobile'
 
 export function Export({
-  color,
+  color = 'primary',
   size,
-  isFullscreen = false,
+  className = '',
 }: {
-  color: string
+  color?: 'default' | 'primary' | 'inherit'
   size: string
-  isFullscreen?: boolean
+  className?: string
 }) {
-  const theme = useTheme()
   const optimizeExport = useSettings('actions.export_optimize')
   const analysisResult = useEditorEvent('sandbox:analysis-complete')
   const creagenEditor = useCreagenEditor()
@@ -65,19 +56,19 @@ export function Export({
       if (index === 'all') {
         const zip = new JSZip()
 
-        for (let index = 0; index < svgCount; index += 1) {
+        for (let svgIndex = 0; svgIndex < svgCount; svgIndex += 1) {
           const blob = await creagenEditor.sandbox.svgExport(
-            index,
+            svgIndex,
             optimizeExport,
             head,
           )
 
           if (blob === null) {
-            logger.error(`No svg found at index ${index}`)
+            logger.error(`No svg found at index ${svgIndex}`)
             continue
           }
 
-          zip.file(`${activeBookmark.name}-${index + 1}.svg`, blob)
+          zip.file(`${activeBookmark.name}-${svgIndex + 1}.svg`, blob)
         }
 
         const zipBlob = await zip.generateAsync({ type: 'blob' })
@@ -108,121 +99,74 @@ export function Export({
 
   const hasMultipleSvgs = analysisResult.result.svgs.length > 1
 
+  const actionButtonClass = `${
+    isMobile() ? 'bg-(--color-surface) hover:bg-(--color-primary-fg)' : ''
+  } ${className}`
+
   return (
-    <Box sx={{ position: 'relative', fontSize: size }}>
-      <HtmlTooltip title="Download svg">
+    <div style={{ position: 'relative', fontSize: size }}>
+      <Tooltip content="Download svg" side="bottom">
         <IconButton
-          sx={{
-            color,
-            paddingRight: 0,
-            '&:hover': {
-              color: isFullscreen ? theme.palette.primary.main : 'inherit',
-            },
-            ...(isFullscreen && {
-              backgroundColor: 'rgba(255,255,255,0.15)',
-            }),
-          }}
+          aria-label="Download svg"
+          color={color}
+          className={`${actionButtonClass} pr-0!`}
           onClick={() => {
             download().catch(logger.error)
           }}
-          size="small"
         >
-          {downloading ? (
-            <CircularProgress size={size} />
-          ) : (
-            <Download size={size} />
-          )}
+          {downloading ? <Spinner size={size} /> : <Download size={size} />}
         </IconButton>
-      </HtmlTooltip>
+      </Tooltip>
 
       {hasMultipleSvgs && (
         <>
-          <HtmlTooltip title="Select SVG" style={{ zIndex: 5 }}>
+          <Tooltip content="Select SVG" side="bottom">
             <IconButton
-              sx={{
-                color: isFullscreen
-                  ? theme.palette.common.white
-                  : theme.palette.grey[400],
-                padding: 0,
-                marginTop: '5px',
-                ml: 0.5,
+              aria-label="Select SVG"
+              color="default"
+              style={{
                 transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
                 transition: 'transform 0.2s',
-                '&:hover': {
-                  color: isFullscreen ? theme.palette.primary.main : 'inherit',
-                },
-                ...(isFullscreen && {
-                  backgroundColor: 'rgba(255,255,255,0.15)',
-                }),
               }}
+              className={`${actionButtonClass} ml-1! mt-1.25! p-0!`}
               onClick={() => setExpanded(!expanded)}
-              size="small"
             >
               <ChevronDown size={size} />
             </IconButton>
-          </HtmlTooltip>
+          </Tooltip>
 
-          <Collapse in={expanded}>
-            <List
-              sx={{
-                position: 'absolute',
-                top: '100%',
-                right: 0,
-                bgcolor: 'background.paper',
-                border: 1,
-                borderColor: 'divider',
-                borderRadius: 1,
-                minWidth: 120,
-                maxHeight: 220,
-                overflowY: 'auto',
-                boxShadow: 2,
-              }}
-            >
-              <ListItem disablePadding>
-                <ListItemButton
-                  selected={selectedIndex === 'all'}
-                  onClick={() => {
-                    setSelectedIndex('all')
-                    setExpanded(false)
-                  }}
-                  sx={{ py: 0.5, px: 1 }}
-                >
-                  <ListItemText
-                    primary="All SVGs"
-                    slotProps={{
-                      primary: {
-                        variant: 'body2',
-                      },
-                    }}
-                  />
-                </ListItemButton>
-              </ListItem>
+          {expanded && (
+            <div className="absolute top-full right-0 z-10 min-w-30 max-h-55 overflow-y-auto rounded-md border border-(--color-border) bg-(--color-surface) py-2 shadow-lg">
+              <button
+                onClick={() => {
+                  setSelectedIndex('all')
+                  setExpanded(false)
+                }}
+                className={`block w-full px-2 py-1 text-left text-sm transition-colors hover:bg-(--color-bg-hover) ${
+                  selectedIndex === 'all' ? 'bg-(--color-primary)/10' : ''
+                }`}
+              >
+                All SVGs
+              </button>
 
               {analysisResult.result.svgs.map((_, index) => (
-                <ListItem key={index} disablePadding>
-                  <ListItemButton
-                    selected={selectedIndex === index}
-                    onClick={() => {
-                      setSelectedIndex(index)
-                      setExpanded(false)
-                    }}
-                    sx={{ py: 0.5, px: 1 }}
-                  >
-                    <ListItemText
-                      primary={`SVG ${index + 1}`}
-                      slotProps={{
-                        primary: {
-                          variant: 'body2',
-                        },
-                      }}
-                    />
-                  </ListItemButton>
-                </ListItem>
+                <button
+                  key={index}
+                  onClick={() => {
+                    setSelectedIndex(index)
+                    setExpanded(false)
+                  }}
+                  className={`block w-full px-2 py-1 text-left text-sm transition-colors hover:bg-(--color-bg-hover) ${
+                    selectedIndex === index ? 'bg-(--color-primary)/10' : ''
+                  }`}
+                >
+                  SVG {index + 1}
+                </button>
               ))}
-            </List>
-          </Collapse>
+            </div>
+          )}
         </>
       )}
-    </Box>
+    </div>
   )
 }

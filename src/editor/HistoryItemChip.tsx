@@ -1,104 +1,81 @@
 import { Plus, ChevronRight } from 'lucide-react'
-import {
-  Chip,
-  Divider,
-  IconButton,
-  Menu,
-  MenuItem,
-  Typography,
-} from '@mui/material'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
+import type { ComponentProps } from 'react'
 import type { HistoryItem } from 'versie'
 import type { Bookmark } from 'versie'
 import type { CommitMetadata } from '../creagen-editor/CommitMetadata'
 import { useCreagenEditor } from '../creagen-editor/CreagenContext'
 import type { ActiveBookmark } from '../creagen-editor/CreagenEditor'
 import { logger } from '../logs/logger'
+import { Chip } from '@ui/Chip'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@ui/DropdownMenu'
+import { IconButton } from '@ui/IconButton'
 import { AddBookmarkButton } from './AddBookmarkButton'
 import { CommitTooltip } from './CommitTooltip'
 import { TextInput } from './TextInput'
 
 interface BookmarkMenuProps {
   bookmarks: Bookmark[]
-  anchorEl: null | HTMLElement
   open: boolean
-  onClose: () => void
+  onOpenChange: (open: boolean) => void
   onBookmarkSelect: (bookmarkName: string) => void
   onCreateBookmark: () => void
+  trigger: React.ReactElement
 }
 
 function BookmarkMenu({
   bookmarks,
-  anchorEl,
   open,
-  onClose,
+  onOpenChange,
   onBookmarkSelect,
   onCreateBookmark,
+  trigger,
 }: BookmarkMenuProps) {
   return (
-    <Menu
-      anchorEl={anchorEl}
-      open={open}
-      onClose={onClose}
-      anchorOrigin={{
-        vertical: 'bottom',
-        horizontal: 'center',
-      }}
-      transformOrigin={{
-        vertical: 'top',
-        horizontal: 'center',
-      }}
-      slotProps={{
-        paper: {
-          style: {
-            maxHeight: 200,
-            minWidth: 120,
-          },
-        },
-      }}
-    >
-      {bookmarks.map((bookmark) => (
-        <MenuItem
-          key={bookmark.name}
-          onClick={() => onBookmarkSelect(bookmark.name)}
-          sx={{ fontSize: '0.75rem', padding: '4px 8px' }}
+    <DropdownMenu open={open} onOpenChange={onOpenChange} modal={false}>
+      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      <DropdownMenuContent align="center" className="max-h-50 min-w-30 overflow-y-auto">
+        {bookmarks.map((bookmark) => (
+          <DropdownMenuItem
+            key={bookmark.name}
+            onClick={() => onBookmarkSelect(bookmark.name)}
+            className="px-2 py-1 text-xs"
+          >
+            {bookmark.name}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={onCreateBookmark}
+          className="px-2 py-1 text-xs"
         >
-          {bookmark.name}
-        </MenuItem>
-      ))}
-      <Divider />
-      <MenuItem
-        onClick={onCreateBookmark}
-        sx={{ fontSize: '0.75rem', padding: '4px 8px' }}
-      >
-        <Plus size={12} style={{ marginRight: '4px' }}  />
-        New bookmark
-      </MenuItem>
-    </Menu>
+          <Plus size={12} />
+          New bookmark
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
+// Must forward props to IconButton: when used as a Radix
+// DropdownMenuTrigger child (asChild), Radix injects the open/close
+// pointer handlers and anchor ref through props. There must be no own
+// onClick either, or the click would double-toggle and cancel out.
 function CollapsibleButton({
   open,
-  onClick,
-}: {
-  open: boolean
-  onClick: () => void
-}) {
+  ...props
+}: { open: boolean } & ComponentProps<typeof IconButton>) {
   return (
     <IconButton
-      sx={{
-        padding: '1px',
-        margin: 0,
-        color: 'inherit',
-        width: '16px',
-        height: '16px',
-        '&:hover': {
-          backgroundColor: 'darkgray',
-        },
-      }}
-      onClick={onClick}
-      size="small"
+      {...props}
+      title={open ? 'Collapse' : 'Expand'}
+      className="size-4! m-0! p-0! text-inherit! hover:bg-[darkgray]!"
     >
       <ChevronRight
         style={{
@@ -123,12 +100,10 @@ export function HistoryItemChip({
   active: boolean
 }) {
   const creagenEditor = useCreagenEditor()
-  const chipRef = useRef<HTMLDivElement>(null)
 
   const [collapsed, setCollapsed] = useState(false)
   // if string it is editing
   const [isEditing, setIsEditing] = useState<string | null>(null)
-  const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null)
 
   const { commit } = item
   let { bookmarks } = item
@@ -136,23 +111,12 @@ export function HistoryItemChip({
 
   const label = (
     <CommitTooltip historyItem={item}>
-      <Typography
-        variant="body2"
-        component="span"
-        sx={{
-          color: 'inherit',
-          // color: color != null && !active ? color : 'inherit',
-          lineHeight: 1.2,
-          ...(isEditing != null || active
-            ? {}
-            : {
-                cursor: 'pointer',
-                '&:hover': {
-                  color: 'primary.main',
-                  textDecoration: 'underline',
-                },
-              }),
-        }}
+      <span
+        className={`text-xs leading-1.2 ${
+          isEditing == null && !active
+            ? 'cursor-pointer hover:text-(--color-primary) hover:underline'
+            : ''
+        }`}
         onClick={() => {
           if (isEditing === null) {
             creagenEditor
@@ -179,7 +143,7 @@ export function HistoryItemChip({
         ) : (
           commit.toSub()
         )}
-      </Typography>
+      </span>
     </CommitTooltip>
   )
 
@@ -187,106 +151,48 @@ export function HistoryItemChip({
     isEditing !== null ? (
       <></>
     ) : bookmarks.length > 0 ? (
-      <CollapsibleButton
+      <BookmarkMenu
+        bookmarks={bookmarks}
         open={collapsed}
-        onClick={() => {
-          setCollapsed(!collapsed)
-          setMenuAnchor(chipRef.current)
+        onOpenChange={setCollapsed}
+        onBookmarkSelect={(bookmarkName) => {
+          creagenEditor.checkoutBookmark(bookmarkName).catch(logger.error)
+          setCollapsed(false)
         }}
+        onCreateBookmark={() => {
+          setCollapsed(false)
+          // Small delay to ensure menu closes before starting edit mode
+          setTimeout(() => {
+            setIsEditing('')
+          }, 10)
+        }}
+        trigger={<CollapsibleButton open={collapsed} />}
       />
     ) : (
       <AddBookmarkButton onClick={() => setIsEditing('')} />
     )
 
-  const handleMenuClose = () => {
-    setCollapsed(false)
-    setMenuAnchor(null)
-  }
-
-  const handleBookmarkSelect = (bookmarkName: string) => {
-    creagenEditor.checkoutBookmark(bookmarkName).catch(logger.error)
-    handleMenuClose()
-  }
-
-  const handleCreateBookmark = () => {
-    handleMenuClose()
-    // Small delay to ensure menu closes before starting edit mode
-    setTimeout(() => {
-      setIsEditing('')
-    }, 10)
-  }
-
   if (active || bookmarks.length > 0) {
     return (
-      <>
-        <Chip
-          ref={chipRef}
-          color={active ? 'primary' : 'default'}
-          size="small"
-          label={
-            <>
-              {label}
-              {actions}
-            </>
-          }
-          sx={{
-            '& .MuiChip-label': {
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              paddingRight: '2px',
-              paddingLeft: '6px',
-            },
-            '& .MuiChip-deleteIcon': {
-              margin: '0 2px 0 0',
-            },
-            ...(fullscreen
-              ? { borderRadius: '0', height: '100%'  }
-              : {height: '100%'}),
-            fontSize: '0.75rem',
-            alignItems: 'center',
-          }}
-        />
-        {bookmarks.length > 0 && (
-          <BookmarkMenu
-            bookmarks={bookmarks}
-            anchorEl={menuAnchor}
-            open={collapsed && Boolean(menuAnchor)}
-            onClose={handleMenuClose}
-            onBookmarkSelect={handleBookmarkSelect}
-            onCreateBookmark={handleCreateBookmark}
-          />
-        )}
-      </>
+      <Chip
+        active={active}
+        className={`h-full ${fullscreen ? 'rounded-none!' : ''} ${
+          active ? '' : 'bg-(--color-bg-hover)'
+        }`}
+      >
+        <span className="flex items-center gap-1 pl-1.5 pr-0.5">{label}</span>
+        <span className="flex items-center">{actions}</span>
+      </Chip>
     )
   }
 
   return (
-    <>
-      <div
-        ref={chipRef}
-        style={{
-          color: fullscreen ? '#ddd' : 'grey',
-          display: 'flex',
-          alignItems: 'center',
-          height: '100%',
-          gap: '2px',
-          fontSize: '0.75rem',
-        }}
-      >
-        {label}
-        {actions}
-      </div>
-      {bookmarks.length > 0 && (
-        <BookmarkMenu
-          bookmarks={bookmarks}
-          anchorEl={menuAnchor}
-          open={collapsed && Boolean(menuAnchor)}
-          onClose={handleMenuClose}
-          onBookmarkSelect={handleBookmarkSelect}
-          onCreateBookmark={handleCreateBookmark}
-        />
-      )}
-    </>
+    <div
+      className="flex h-full items-center gap-0.5 text-xs"
+      style={{ color: fullscreen ? '#ddd' : 'grey' }}
+    >
+      {label}
+      {actions}
+    </div>
   )
 }

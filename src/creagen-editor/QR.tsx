@@ -1,6 +1,6 @@
 import { useCreagenEditor } from './CreagenContext'
 import QRCode from 'react-qr-code'
-import CircularProgress from '@mui/material/CircularProgress'
+import { Spinner } from '@ui/Spinner'
 import {
   useForceUpdateOnEditorEvent,
   useSettings,
@@ -20,7 +20,7 @@ export function QR() {
     activeId != null ? `${window.location.origin}/controller/${activeId}` : null
 
   if (
-    typeof activeId !== "string" ||
+    typeof activeId !== 'string' ||
     !controllerEnabled ||
     !creagenEditor.controller?.open() ||
     !showQR ||
@@ -73,7 +73,7 @@ export function QR() {
             height: size,
           }}
         >
-          <CircularProgress size={48} />
+          <Spinner size={48} />
         </div>
       )}
     </div>

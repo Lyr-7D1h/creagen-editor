@@ -1,8 +1,5 @@
-import {
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react'
-import { IconButton } from '@mui/material'
+import { ChevronDown, ChevronUp } from 'lucide-react'
+import { IconButton } from '@ui/IconButton'
 
 export function CollapseButton({
   collapsed,
@@ -14,18 +11,10 @@ export function CollapseButton({
   return (
     <IconButton
       onClick={onCollapse}
-      size="small"
-      sx={{
-        p: 0.5,
-        ml: 0.5,
-      }}
       title={collapsed ? 'Expand' : 'Collapse'}
+      className="ml-1"
     >
-      {collapsed ? (
-        <ChevronUp size={16}  />
-      ) : (
-        <ChevronDown size={16}  />
-      )}
+      {collapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
     </IconButton>
   )
 }

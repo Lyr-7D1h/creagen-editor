@@ -1,16 +1,9 @@
 import { X } from 'lucide-react'
-import { IconButton } from '@mui/material'
+import { IconButton } from '@ui/IconButton'
 
 export function CloseButton({ onClose }: { onClose: () => void }) {
   return (
-    <IconButton
-      onClick={onClose}
-      size="small"
-      sx={{
-        p: 0.5,
-      }}
-      title="Close"
-    >
+    <IconButton onClick={onClose} title="Close">
       <X size={16} />
     </IconButton>
   )

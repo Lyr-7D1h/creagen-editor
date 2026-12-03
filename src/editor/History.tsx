@@ -1,5 +1,4 @@
 import React from 'react'
-import { Stack } from '@mui/material'
 import { Triangle } from 'lucide-react'
 import { useActiveBookmark, useHead, useSettings } from '../events/useEditorEvents'
 import { HistoryItemChip } from './HistoryItemChip'
@@ -30,7 +29,7 @@ function HistoryLink({
       />
       {!last && (
         <Triangle
-          fill='currentColor'
+          fill="currentColor"
           style={{
             color: fullscreen ? '#bbb' : '#868686',
             transform: 'rotate(-90deg)',
@@ -66,20 +65,8 @@ export function History({
   }
 
   return (
-    <Stack
-      direction="row"
-      spacing={1}
-      sx={{
-        alignItems: 'center',
-        color: 'black',
-        paddingLeft: 1,
-        paddingRight: 1,
-        flexWrap: 'nowrap',
-        overflow: 'hidden',
-        minWidth: 0,
-      }}
-    >
+    <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-hidden px-2 text-black">
       {renderHistoryItems()}
-    </Stack>
+    </div>
   )
 }

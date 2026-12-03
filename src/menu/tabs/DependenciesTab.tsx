@@ -151,7 +151,7 @@ export function DependenciesTab() {
                     [name]: e.target.value,
                   })
                 }}
-                className="w-28 shrink-0 self-stretch cursor-pointer rounded-md border border-(--color-border) bg-(--color-surface) px-2 py-1 text-sm text-(--color-text-primary) outline-none transition-colors focus-visible:ring-2 focus-visible:ring-(--color-icon-warn) focus-visible:ring-offset-1"
+                className="w-28! shrink-0 self-stretch"
                 options={libVersions.map((v) => ({
                   value: v.toString(),
                   label: v.toString(),

@@ -1,8 +1,8 @@
-import { Box, Typography } from '@mui/material'
 import type { ErrorInfo, ReactNode } from 'react'
 import React, { Component } from 'react'
 import { logger } from '../logs/logger'
 import { MenuLinks } from '@ui/MenuLinks'
+import { Button } from '@ui/Button'
 
 interface Props {
   children: ReactNode
@@ -32,72 +32,37 @@ class ErrorBoundaryComponent extends Component<Props, State> {
   override render() {
     if (this.state.hasError) {
       return (
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-            height: '100vh',
-            textAlign: 'center',
-            p: 2,
-            backgroundColor: '#fcefee',
-            color: '#d32f2f',
-          }}
-        >
-          <Typography variant="h4" gutterBottom>
-            Oops! Something went wrong.
-          </Typography>
-          <Typography variant="subtitle1" sx={{ mb: 2 }}>
+        <div className="flex h-screen flex-col items-center justify-center bg-[#fcefee] p-4 text-center text-(--color-icon-error)">
+          <h4 className="mb-4 text-2xl">Oops! Something went wrong.</h4>
+          <p className="mb-4 text-base">
             An unexpected error has occurred. Please try again or report the
             bug.
-          </Typography>
-          <Box
-            sx={{
-              textAlign: 'left',
-              backgroundColor: 'white',
-              p: 2,
-              borderRadius: 1,
-              maxWidth: '800px',
-              overflowX: 'auto',
-              mb: 2,
-            }}
-          >
-            <Typography variant="h6" color="error">
+          </p>
+          <div className="mb-4 max-w-200 overflow-x-auto rounded bg-white p-2 text-left">
+            <h6 className="text-base text-(--color-icon-error)">
               {this.state.error?.name}: {this.state.error?.message}
-            </Typography>
-            <Typography
-              component="pre"
-              sx={{ mt: 1, whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
-            >
+            </h6>
+            <pre className="mt-2 break-all whitespace-pre-wrap">
               {this.state.error?.stack}
-            </Typography>
+            </pre>
             {this.state.errorInfo && (
-              <Typography
-                component="pre"
-                sx={{ mt: 2, whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
-              >
+              <pre className="mt-4 break-all whitespace-pre-wrap">
                 Component Stack:
                 {this.state.errorInfo.componentStack}
-              </Typography>
+              </pre>
             )}
-          </Box>
-          <Box sx={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
-            <button
+          </div>
+          <div className="mb-4 flex gap-4">
+            <Button
+              variant="primary"
+              color="error"
               onClick={() => window.location.reload()}
-              style={{
-                padding: '10px 20px',
-                fontSize: '16px',
-                cursor: 'pointer',
-                border: '1px solid #d32f2f',
-                borderRadius: '4px',
-                backgroundColor: '#d32f2f',
-                color: 'white',
-              }}
             >
               Try again
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="outlined"
+              color="error"
               onClick={() => {
                 const { error, errorInfo } = this.state
                 const body = `
@@ -116,21 +81,12 @@ ${errorInfo?.componentStack}
                 )}&title=Bug Report from Error Page`
                 window.open(url, '_blank')
               }}
-              style={{
-                padding: '10px 20px',
-                fontSize: '16px',
-                cursor: 'pointer',
-                border: '1px solid #d32f2f',
-                borderRadius: '4px',
-                backgroundColor: 'transparent',
-                color: '#d32f2f',
-              }}
             >
               Report Bug
-            </button>
-          </Box>
+            </Button>
+          </div>
           <MenuLinks />
-        </Box>
+        </div>
       )
     }
 

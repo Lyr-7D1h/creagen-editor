@@ -1,7 +1,9 @@
+import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import { useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import { Controller } from '../src/controller/Controller'
 import { ErrorBoundary } from '../src/creagen-editor/ErrorBoundary'
+import { LoadingScreen } from '../src/creagen-editor/LoadingScreen'
 import { Theme } from '../src/creagen-editor/Theme'
 import { logger } from '../src/logs/logger'
 import { Messages } from '../src/logs/Messages'
@@ -9,16 +11,9 @@ import type { ParamConfig } from '../src/params/Params'
 import { Params } from '../src/params/Params'
 import { ParamsViewPresentation } from '../src/params/ParamsViewPresentation'
 import { UrlMutator } from '../src/UrlMutator'
+import '../src/styles.css'
 
 let initialized = false
-
-function CircularProgress() {
-  return (
-    <div
-      className="w-12 h-12 rounded-full border-4 border-(--color-border) border-t-(--color-primary) animate-spin"
-    />
-  )
-}
 
 export function ControllerApp() {
   const [controller, setController] = useState<Controller | null>(null)
@@ -104,58 +99,58 @@ export function ControllerApp() {
   }, [values, configs])
 
   if (controller === null) {
-    return (
-      <div className="flex justify-center items-center h-screen">
-        <CircularProgress />
-      </div>
-    )
+    return <LoadingScreen />
   }
 
   return (
-    <div className="p-5 h-screen overflow-auto">
-      <ParamsViewPresentation
-        configs={configs}
-        values={values}
-        compactLayout={compactLayout}
-        regenIntervalMs={regenInterval}
-        onValueChange={function (key: string, value: unknown): void {
-          controller.send({ type: 'client:param-value', key, value })
-        }}
-        onRandomizeAll={function (): void {
-          configs.forEach((config, key) => {
-            const value = Params.generateRandomValue(config)
+    <>
+      <div className="h-screen overflow-auto bg-(--color-surface) p-5">
+        <ParamsViewPresentation
+          configs={configs}
+          values={values}
+          compactLayout={compactLayout}
+          regenIntervalMs={regenInterval}
+          onValueChange={function (key: string, value: unknown): void {
             controller.send({ type: 'client:param-value', key, value })
-          })
-        }}
-        onResetToDefaults={function (): void {
-          configs.forEach((config, key) => {
-            let defaultValue: unknown = config.default
-            if (typeof config.default === 'function') {
-              defaultValue = (config.default as () => unknown)()
-            }
-            controller.send({
-              type: 'client:param-value',
-              key,
-              value: defaultValue,
+          }}
+          onRandomizeAll={function (): void {
+            configs.forEach((config, key) => {
+              const value = Params.generateRandomValue(config)
+              controller.send({ type: 'client:param-value', key, value })
             })
-          })
-        }}
-        onRegenIntervalChange={function (ms: number): void {
-          controller.send({ type: 'client:param-regen-interval', interval: ms })
-        }}
-        onCompactLayoutChange={function (compact: boolean): void {
-          setCompactLayout(compact)
-        }}
-      />
-    </div>
+          }}
+          onResetToDefaults={function (): void {
+            configs.forEach((config, key) => {
+              let defaultValue: unknown = config.default
+              if (typeof config.default === 'function') {
+                defaultValue = (config.default as () => unknown)()
+              }
+              controller.send({
+                type: 'client:param-value',
+                key,
+                value: defaultValue,
+              })
+            })
+          }}
+          onRegenIntervalChange={function (ms: number): void {
+            controller.send({ type: 'client:param-regen-interval', interval: ms })
+          }}
+          onCompactLayoutChange={function (compact: boolean): void {
+            setCompactLayout(compact)
+          }}
+        />
+      </div>
+      <Messages />
+    </>
   )
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <Theme colorScheme="dark">
-    <ErrorBoundary>
-      <ControllerApp />
-    </ErrorBoundary>
-    <Messages />
-  </Theme>,
+  <TooltipPrimitive.Provider delayDuration={200}>
+    <Theme colorScheme="dark">
+      <ErrorBoundary>
+        <ControllerApp />
+      </ErrorBoundary>
+    </Theme>
+  </TooltipPrimitive.Provider>,
 )

@@ -1,7 +1,8 @@
 import { Trash2 } from 'lucide-react'
-import * as Tooltip from '@radix-ui/react-tooltip'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { List, useDynamicRowHeight, useListRef, type RowComponentProps } from 'react-window'
+import { IconButton } from '@ui/IconButton'
+import { Tooltip } from '@ui/Tooltip'
 import { useCreagenEditor } from '../../creagen-editor/CreagenContext'
 import type { Log, LogLevel, SandboxLog } from '../../sandbox/SandboxLog'
 import { LevelBadge } from './LevelBadge'
@@ -117,45 +118,40 @@ export function ConsoleView() {
   const noMatch = !noOutput && filteredCount === 0
 
   return (
-    <Tooltip.Provider delayDuration={200}>
-      <div className="h-full flex flex-col overflow-hidden">
-        <div className="flex items-center gap-0.5 px-1 py-0.5 border-b border-(--color-border) shrink-0 min-h-7">
-          <div className="flex items-center gap-1 flex-1">
-            <LevelFilterDropdown hiddenLevels={hiddenLevels} onToggle={toggleLevel} />
-            {(['error', 'warn'] as const).map(level => (
-              <LevelBadge key={level} level={level} count={levelCounts[level]} hidden={hiddenLevels.has(level)} />
-            ))}
-          </div>
-          <Tooltip.Root>
-            <Tooltip.Trigger asChild>
-              <button disabled={noOutput} onClick={() => log.reset()} className="p-0.5 rounded-sm disabled:opacity-40 disabled:cursor-default text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-(--color-bg-hover) transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-(--color-icon-warn) focus-visible:ring-offset-1 cursor-pointer outline-none">
-                <Trash2 className="size-3.5" />
-              </button>
-            </Tooltip.Trigger>
-            <Tooltip.Portal>
-              <Tooltip.Content sideOffset={4} className="rounded-md bg-zinc-800 px-2 py-1 text-xs text-white shadow-lg animate-in fade-in zoom-in-95 data-[side=bottom]:slide-in-from-top-1" side="bottom" align="center">
-                Clear console
-                <Tooltip.Arrow className="fill-zinc-800" />
-              </Tooltip.Content>
-            </Tooltip.Portal>
-          </Tooltip.Root>
+    <div className="h-full flex flex-col overflow-hidden">
+      <div className="flex items-center gap-0.5 px-1 py-0.5 border-b border-(--color-border) shrink-0 min-h-7">
+        <div className="flex items-center gap-1 flex-1">
+          <LevelFilterDropdown hiddenLevels={hiddenLevels} onToggle={toggleLevel} />
+          {(['error', 'warn'] as const).map(level => (
+            <LevelBadge key={level} level={level} count={levelCounts[level]} hidden={hiddenLevels.has(level)} />
+          ))}
         </div>
-
-        <div className="flex-1 overflow-hidden relative">
-          <List<RowProps>
-            listRef={listRef} rowComponent={Row} rowCount={filteredCount} rowHeight={rowHeight} rowProps={rowProps}
-            onScroll={e => { const el = e.currentTarget; isAtBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48 }}
-            style={{ height: '100%', width: '100%' }}
-          />
-          {(noOutput || noMatch) && (
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <span className="text-[0.75rem] font-mono text-(--color-text-disabled)">
-                {noOutput ? 'Console output from the sandbox will appear here' : 'No messages match the current filter'}
-              </span>
-            </div>
-          )}
-        </div>
+        <Tooltip content="Clear console" side="bottom">
+          <IconButton
+            disabled={noOutput}
+            onClick={() => log.reset()}
+            aria-label="Clear console"
+            className="p-0.5 disabled:opacity-40"
+          >
+            <Trash2 className="size-3.5" />
+          </IconButton>
+        </Tooltip>
       </div>
-    </Tooltip.Provider>
+
+      <div className="flex-1 overflow-hidden relative">
+        <List<RowProps>
+          listRef={listRef} rowComponent={Row} rowCount={filteredCount} rowHeight={rowHeight} rowProps={rowProps}
+          onScroll={e => { const el = e.currentTarget; isAtBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48 }}
+          style={{ height: '100%', width: '100%' }}
+        />
+        {(noOutput || noMatch) && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span className="text-[0.75rem] font-mono text-(--color-text-disabled)">
+              {noOutput ? 'Console output from the sandbox will appear here' : 'No messages match the current filter'}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }

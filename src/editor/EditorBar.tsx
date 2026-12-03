@@ -1,13 +1,13 @@
 import { Plus, ChevronRight } from 'lucide-react'
-import { Box, IconButton } from '@mui/material'
+import { IconButton } from '@ui/IconButton'
 import { Actions } from '../creagen-editor/Actions'
 import { useCreagenEditor } from '../creagen-editor/CreagenContext'
 import { useHistory, useSettings } from '../events/useEditorEvents'
 import { logger } from '../logs/logger'
 import { KeybindHint } from '@ui/KeybindHint'
+import { Tooltip } from '@ui/Tooltip'
 import { ActiveBookmark } from './ActiveBookmark'
 import { History } from './History'
-import { HtmlTooltip } from './HtmlTooltip'
 import { LoginButton } from '../user/LoginButton'
 
 export const BAR_HEIGHT = (fullscreen: boolean) => (fullscreen ? 18 : 22)
@@ -30,18 +30,12 @@ export function EditorBar({
   const barHeight = BAR_HEIGHT(isFullscreen)
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'stretch',
-        position: 'relative',
-        gap: 0,
-        backgroundColor: isFullscreen
-          ? 'rgba(0, 0, 0, 0.8)'
-          : 'background.paper',
-        color: isFullscreen ? '#fff' : 'text.secondary',
-      }}
+    <div
+      className={`relative flex flex-col items-stretch ${
+        isFullscreen
+          ? 'bg-black/80 text-white'
+          : 'bg-(--color-surface) text-(--color-text-secondary)'
+      }`}
     >
       <div
         style={{
@@ -54,34 +48,21 @@ export function EditorBar({
           overflow: 'hidden',
         }}
       >
-        <HtmlTooltip
-          title={
-            menu ? (
-              <KeybindHint
-                label="Hide editor menu"
-                keybind={creagenEditor.getKeybindKeyString('editor.toggleMenu')}
-                wrapInParens
-              />
-            ) : (
-              <KeybindHint
-                label="Show editor menu"
-                keybind={creagenEditor.getKeybindKeyString('editor.toggleMenu')}
-                wrapInParens
-              />
-            )
+        <Tooltip
+          side="right"
+          content={
+            <KeybindHint
+              label={menu ? 'Hide editor menu' : 'Show editor menu'}
+              keybind={creagenEditor.getKeybindKeyString('editor.toggleMenu')}
+              wrapInParens
+            />
           }
-          placement="right"
         >
           <IconButton
-            sx={{
-              width: barHeight,
-              height: barHeight,
-              padding: 0,
-              margin: 0,
-              color: 'inherit',
-            }}
+            aria-label={menu ? 'Hide editor menu' : 'Show editor menu'}
+            style={{ width: barHeight, height: barHeight }}
+            className="m-0! p-0! text-inherit!"
             onClick={() => toggleMenu()}
-            size="small"
           >
             <ChevronRight
               style={{
@@ -90,36 +71,31 @@ export function EditorBar({
               }}
             />
           </IconButton>
-        </HtmlTooltip>
-        <HtmlTooltip
-          title={
+        </Tooltip>
+        <Tooltip
+          side="right"
+          content={
             <KeybindHint
               label="New sketch"
               keybind={creagenEditor.getKeybindKeyString('new')}
               wrapInParens
             />
           }
-          placement="right"
         >
           <IconButton
-            sx={{
-              width: barHeight,
-              height: barHeight,
-              padding: 0,
-              margin: 0,
-              color: 'inherit',
-            }}
+            aria-label="New sketch"
+            style={{ width: barHeight, height: barHeight }}
+            className="m-0! p-0! text-inherit!"
             onClick={() => {
               creagenEditor
                 .new()
                 .then((r) => r.onFailure(logger.error))
                 .catch(logger.error)
             }}
-            size="small"
           >
             <Plus size={16} />
           </IconButton>
-        </HtmlTooltip>
+        </Tooltip>
         {creagenEditor.storage.remote && (
           <div style={{ minWidth: 0 }}>
             <LoginButton />
@@ -184,6 +160,6 @@ export function EditorBar({
           </div>
         </div>
       )}
-    </Box>
+    </div>
   )
 }

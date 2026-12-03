@@ -1,4 +1,4 @@
-import { Box, Button, ButtonGroup, Typography } from '@mui/material'
+import { Button } from '@ui/Button'
 import { MenuLinks } from '@ui/MenuLinks'
 import {
   BookOpen,
@@ -10,7 +10,7 @@ import {
   Upload,
 } from 'lucide-react'
 import type React from 'react'
-import type { RefAttributes } from 'react'
+import type { Ref, RefAttributes } from 'react'
 import { useCallback, useEffect, useMemo } from 'react'
 import { localStorage } from '../storage/LocalStorage'
 import { useLocalStorage } from '../storage/useLocalStorage'
@@ -117,61 +117,25 @@ export function Menu<T>({ ref, width }: MenuProps & RefAttributes<T>) {
   if (typeof selectedTab === 'undefined') return ''
 
   return (
-    <Box
-      ref={ref}
-      sx={{
-        width: width ?? '100%',
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'scroll',
-        backgroundColor: 'background.paper',
-        color: 'text.primary',
-      }}
+    <div
+      ref={ref as Ref<HTMLDivElement>}
+      style={{ width: width ?? '100%' }}
+      className="flex h-full flex-col overflow-scroll bg-(--color-surface) text-(--color-text-primary)"
     >
-      <Box
-        sx={{
-          padding: 1,
-          paddingTop: 0,
-          backgroundColor: 'background.default',
-          borderBottom: 1,
-          borderColor: 'divider',
-          containerType: 'inline-size',
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
-            <Typography sx={{ fontWeight: 'bold' }} color="text.primary">
-              Creagen Editor
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
+      <div className="@container border-b border-(--color-border) bg-(--color-bg-hover) p-2 pt-0">
+        <div className="flex items-center justify-between">
+          <div className="flex items-baseline gap-2">
+            <span className="font-bold">Creagen Editor</span>
+            <span className="text-xs text-(--color-text-secondary)">
               {CREAGEN_EDITOR_VERSION}{' '}
               {CREAGEN_EDITOR_COMMIT_HASH != null &&
                 `(${CREAGEN_EDITOR_COMMIT_HASH.substring(0, 7)})`}
-            </Typography>
-          </Box>
+            </span>
+          </div>
           <MenuLinks />
-        </Box>
+        </div>
         <StorageBar />
-        <ButtonGroup
-          variant="outlined"
-          size="small"
-          fullWidth
-          sx={{
-            marginTop: '5px',
-            '& .MuiButton-root': {
-              flex: 1,
-              minWidth: 0,
-              padding: '4px 8px',
-            },
-          }}
-        >
+        <div className="mt-1.25 flex w-full overflow-hidden rounded-md">
           {parentTabs.map(([key, tab]) => {
             const selected =
               selectedTabKey === key ||
@@ -179,111 +143,54 @@ export function Menu<T>({ ref, width }: MenuProps & RefAttributes<T>) {
             return (
               <Button
                 key={key}
-                variant={selected ? 'contained' : 'outlined'}
+                variant={selected ? 'primary' : 'outlined'}
                 onClick={() => setTab(key)}
                 startIcon={tab.icon}
-                sx={{
-                  textTransform: 'none',
-                  fontWeight: selected ? 600 : 400,
-                  '& .MuiButton-startIcon': {
-                    marginRight: 0.5,
-                    marginLeft: -0.5,
-                    '& svg': {
-                      width: 16,
-                      height: 16,
-                    },
-                    '@container (max-width: 480px)': {
-                      marginRight: 0,
-                      marginLeft: 0,
-                    },
-                  },
-                }}
+                className={`min-w-0! flex-1! rounded-none! first:rounded-l-md! last:rounded-r-md! px-2! py-1! text-xs! [&_svg]:size-4 ${
+                  selected
+                    ? ''
+                    : 'border-(--color-primary)! -ml-px! text-(--color-primary)! first:ml-0!'
+                }`}
               >
-                <Box
-                  component="span"
-                  sx={{
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                    '@container (max-width: 480px)': {
-                      display: 'none',
-                    },
-                  }}
-                >
-                  {tab.title}
-                </Box>
+                <span className="truncate @max-[480px]:hidden">{tab.title}</span>
               </Button>
             )
           })}
-        </ButtonGroup>
+        </div>
         {typeof selectedTab.parent !== 'undefined' && (
-          <ButtonGroup
-            variant="outlined"
-            size="small"
-            fullWidth
-            sx={{
-              '& .MuiButton-root': {
-                flex: 1,
-                minWidth: 0,
-                padding: '4px 8px',
-              },
-            }}
-          >
+          <div className="mt-1 flex w-full overflow-hidden rounded-md">
             {childTabs.map(([key, tab]) => {
               const selected = key === selectedTabKey
               return (
                 <Button
                   key={key}
-                  variant={selected ? 'contained' : 'outlined'}
+                  variant={selected ? 'primary' : 'outlined'}
                   onClick={() => setTab(key)}
                   startIcon={tab.icon}
-                  sx={{
-                    textTransform: 'none',
-                    fontWeight: selected ? 600 : 400,
-                    '& .MuiButton-startIcon': {
-                      marginRight: 0.5,
-                      marginLeft: -0.5,
-                      '& svg': {
-                        width: 16,
-                        height: 16,
-                      },
-                      '@container (max-width: 480px)': {
-                        marginRight: 0,
-                        marginLeft: 0,
-                      },
-                    },
-                  }}
+                  className={`min-w-0! flex-1! rounded-none! first:rounded-l-md! last:rounded-r-md! px-2! py-1! text-xs! [&_svg]:size-4 ${
+                    selected
+                      ? ''
+                      : 'border-(--color-primary)! -ml-px! text-(--color-primary)! first:ml-0!'
+                  }`}
                 >
-                  <Box
-                    component="span"
-                    sx={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      '@container (max-width: 480px)': {
-                        display: 'none',
-                      },
-                    }}
-                  >
-                    {tab.title}
-                  </Box>
+                  <span className="truncate @max-[480px]:hidden">{tab.title}</span>
                 </Button>
               )
             })}
-          </ButtonGroup>
+          </div>
         )}
-      </Box>
+      </div>
 
-      <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: 2 }}>
+      <div className="min-h-0 flex-1 overflow-auto p-4">
         {selectedTab.title != null ? (
-          <Typography variant="h5" gutterBottom sx={{ textAlign: 'center' }}>
+          <h5 className="mb-2 text-center text-xl font-medium">
             {selectedTab.title}
-          </Typography>
+          </h5>
         ) : (
           ''
         )}
         {selectedTab.content ?? selectedTab.content}
-      </Box>
-    </Box>
+      </div>
+    </div>
   )
 }

@@ -4,10 +4,11 @@ import type { ReactNode } from 'react'
 interface DialogProps {
   open: boolean
   onClose: () => void
+  className?: string
   children: ReactNode
 }
 
-export function Dialog({ open, onClose, children }: DialogProps) {
+export function Dialog({ open, onClose, className = '', children }: DialogProps) {
   return (
     <DialogPrimitive.Root
       open={open}
@@ -17,7 +18,7 @@ export function Dialog({ open, onClose, children }: DialogProps) {
     >
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs" />
-        <DialogPrimitive.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-111 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-(--color-surface) shadow-2xl outline-none">
+        <DialogPrimitive.Content className={`fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-111 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-(--color-surface) shadow-2xl outline-none ${className}`}>
           {children}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

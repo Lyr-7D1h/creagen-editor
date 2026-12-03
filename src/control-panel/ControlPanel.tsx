@@ -1,4 +1,3 @@
-import { Box, useTheme } from '@mui/material'
 import type React from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -22,26 +21,27 @@ function TabPanel(props: TabPanelProps) {
   return (
     <div
       role="tabpanel"
+      id={`control-panel-tabpanel-${index}`}
       hidden={value !== index}
       aria-labelledby={`control-panel-tab-${index}`}
       style={{ height: '100%', overflow: 'hidden' }}
       {...other}
     >
-      <Box sx={{ height: '100%' }}>{children}</Box>
+      <div className="h-full">{children}</div>
     </div>
   )
 }
 
 function TabContent({ validActiveTab }: { validActiveTab: number }) {
   return (
-    <Box sx={{ flex: 1, overflow: 'hidden' }}>
+    <div className="flex-1 overflow-hidden">
       <TabPanel value={validActiveTab} index={0}>
         <ConsoleView />
       </TabPanel>
       <TabPanel value={validActiveTab} index={1}>
         <ParamsView />
       </TabPanel>
-    </Box>
+    </div>
   )
 }
 
@@ -59,7 +59,6 @@ export function ControlPanel({
   isMaximized?: boolean
   floating?: boolean
 }) {
-  const theme = useTheme()
   const creagenEditor = useCreagenEditor()
   // Force update when params change
   useForceUpdateOnEditorEvent('render')
@@ -105,7 +104,7 @@ export function ControlPanel({
   const validActiveTab = typeof activeTab === 'number' ? activeTab : 0
 
   const handleTabChange = useCallback(
-    (_event: React.SyntheticEvent, newValue: number) => {
+    (newValue: number) => {
       setActiveTab(newValue)
       if (newValue === 0) {
         setUnreadConsole(0)
@@ -126,17 +125,7 @@ export function ControlPanel({
 
   if (!floating) {
     return (
-      <Box
-        sx={{
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          position: 'relative',
-          pointerEvents: 'auto',
-          backgroundColor: 'background.paper',
-        }}
-      >
+      <div className="relative flex h-full flex-col overflow-hidden bg-(--color-surface) pointer-events-auto">
         <TopBar
           tabs={tabs}
           validActiveTab={validActiveTab}
@@ -147,7 +136,7 @@ export function ControlPanel({
           floating={false}
         />
         <TabContent validActiveTab={validActiveTab} />
-      </Box>
+      </div>
     )
   }
 
@@ -173,11 +162,11 @@ export function ControlPanel({
         flexDirection: 'column',
         overflow: 'hidden',
         pointerEvents: 'auto',
-        backgroundColor: theme.palette.background.paper,
+        backgroundColor: 'var(--color-surface)',
         boxShadow:
           '0px 3px 5px -1px rgba(0,0,0,0.2), 0px 5px 8px 0px rgba(0,0,0,0.14), 0px 1px 14px 0px rgba(0,0,0,0.12)',
         borderRadius: '4px',
-        border: '1px solid rgba(0, 0, 0, 0.12)',
+        border: '1px solid var(--color-border)',
         zIndex: 110,
       }}
     >

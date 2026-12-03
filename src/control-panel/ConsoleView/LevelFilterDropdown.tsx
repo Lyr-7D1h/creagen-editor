@@ -50,7 +50,7 @@ export function LevelFilterDropdown({ hiddenLevels, onToggle }: {
 
       <DropdownMenu.Content
         sideOffset={2}
-        className="z-50 min-w-40 rounded-md border border-(--color-border) bg-white p-1 shadow-lg"
+        className="z-50 min-w-40 rounded-md border border-(--color-border) bg-(--color-surface) p-1 shadow-lg"
         side="bottom"
         align="start"
       >
@@ -61,12 +61,12 @@ export function LevelFilterDropdown({ hiddenLevels, onToggle }: {
               <DropdownMenu.Item
                 key={level}
                 onSelect={(e) => { onToggle(level); e.preventDefault(); }}
-                className="relative flex items-center gap-1 rounded-sm px-2 py-1.5 text-sm outline-none select-none cursor-pointer focus:bg-(--color-bg-hover)"
+                className="relative flex items-center gap-1 rounded-sm px-2 py-1.5 text-sm outline-none select-none cursor-pointer data-highlighted:bg-(--color-bg-hover)"
               >
                 <DropdownMenu.ItemIndicator className="absolute left-0 flex items-center justify-center w-7">
                   <Checkbox.Root
                     checked={enabled}
-                    className="ml-1 size-3.5 shrink-0 rounded-sm border border-zinc-300 bg-white flex items-center justify-center data-[state=checked]:bg-zinc-900 data-[state=checked]:border-zinc-900"
+                    className="ml-1 size-3.5 shrink-0 rounded-sm border border-(--color-border) bg-(--color-surface) flex items-center justify-center data-[state=checked]:border-(--color-primary) data-[state=checked]:bg-(--color-primary)"
                   >
                     <Checkbox.Indicator className="flex items-center justify-center">
                       <svg width="8" height="8" viewBox="0 0 8 8">
@@ -81,7 +81,7 @@ export function LevelFilterDropdown({ hiddenLevels, onToggle }: {
                     : <span className="size-1.25 rounded-full bg-[currentColor]" style={{ color: enabled ? dotColor : 'var(--color-text-disabled)' }} />
                   }
                 </span>
-                <span className={["flex-1 truncate", enabled ? 'text-zinc-900' : 'text-zinc-400'].join(' ')}>
+                <span className={["flex-1 truncate", enabled ? 'text-(--color-text-primary)' : 'text-(--color-text-disabled)'].join(' ')}>
                   {filterLabel}
                 </span>
               </DropdownMenu.Item>
