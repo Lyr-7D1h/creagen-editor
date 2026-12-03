@@ -1,5 +1,6 @@
-import React, { useState } from 'react'
-import { Dialog, DialogTitle, Tab, Tabs } from '@mui/material'
+import { useEffect, useState } from 'react'
+import { Dialog, DialogTitle } from '@ui/Dialog'
+import { Tabs } from '@ui/Tabs'
 import { LoginForm } from './LoginForm'
 import { SignupForm } from './SignupForm'
 import { useCreagenEditor } from '../creagen-editor/CreagenContext'
@@ -31,13 +32,13 @@ export function LoginModal({
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  function handleModeChange(_: React.SyntheticEvent, newMode: Mode) {
+  function handleModeChange(newMode: Mode) {
     setMode(newMode)
     setError(null)
     setSuccessMessage(null)
   }
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (open) setMode(initialMode)
   }, [open, initialMode])
 
@@ -80,12 +81,8 @@ export function LoginModal({
     setLoading(true)
 
     try {
-      const error = await storage.register(
-        username,
-        password,
-        turnstileToken,
-      )
-      if (typeof error === "string") {
+      const error = await storage.register(username, password, turnstileToken)
+      if (typeof error === 'string') {
         setError(error)
         return
       }
@@ -99,18 +96,16 @@ export function LoginModal({
   }
 
   return (
-    <Dialog
-      open={open}
-      onClose={handleClose}
-      maxWidth="xs"
-      fullWidth
-      slotProps={{ backdrop: { sx: { backdropFilter: 'blur(4px)' } } }}
-    >
-      <DialogTitle sx={{ pb: 0 }}>
-        <Tabs value={mode} onChange={handleModeChange}>
-          <Tab label="Log in" value="login" />
-          <Tab label="Sign up" value="signup" />
-        </Tabs>
+    <Dialog open={open} onClose={handleClose}>
+      <DialogTitle>
+        <Tabs
+          value={mode}
+          onChange={handleModeChange}
+          tabs={[
+            { value: 'login', label: 'Log in' },
+            { value: 'signup', label: 'Sign up' },
+          ]}
+        />
       </DialogTitle>
 
       {mode === 'login' ? (

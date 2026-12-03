@@ -1,14 +1,9 @@
 import { useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  DialogActions,
-  DialogContent,
-  InputAdornment,
-  TextField,
-} from '@mui/material'
 import { User, Lock } from 'lucide-react'
+import { Alert } from '@ui/Alert'
+import { Button } from '@ui/Button'
+import { DialogActions, DialogContent } from '@ui/Dialog'
+import { TextField } from '@ui/TextField'
 import { Turnstile } from './Turnstile'
 import { useCreagenEditor } from '../creagen-editor/CreagenContext'
 
@@ -50,7 +45,7 @@ export function LoginForm({
       }}
     >
       <DialogContent>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+        <div className="flex flex-col gap-4 pt-2">
           {message != null && <Alert severity="info">{message}</Alert>}
           {error != null && <Alert severity="error">{error}</Alert>}
           {successMessage != null && (
@@ -61,20 +56,10 @@ export function LoginForm({
             label="Username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            fullWidth
             required
             autoFocus
             autoComplete="username"
-            size="small"
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <User size={16}  />
-                  </InputAdornment>
-                ),
-              },
-            }}
+            startIcon={<User size={16} />}
           />
           <TextField
             name="password"
@@ -82,39 +67,25 @@ export function LoginForm({
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            fullWidth
             required
             autoComplete="current-password"
-            size="small"
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Lock size={16}  />
-                  </InputAdornment>
-                ),
-              },
-            }}
+            startIcon={<Lock size={16} />}
           />
-          {
-            turnstileSiteKey && (
-              <Turnstile
-                siteKey={turnstileSiteKey}
-                onSuccess={setTurnstileToken}
-                onExpire={() => setTurnstileToken(null)}
-                onError={() => setTurnstileToken(null)}
-              />
-            )
-          }
-        </Box>
+          {turnstileSiteKey && (
+            <Turnstile
+              siteKey={turnstileSiteKey}
+              onSuccess={setTurnstileToken}
+              onExpire={() => setTurnstileToken(null)}
+              onError={() => setTurnstileToken(null)}
+            />
+          )}
+        </div>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button
-          type="submit"
-          variant="contained"
-          disabled={loading || !isValid}
-        >
+        <Button variant="text" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={loading || !isValid}>
           Log in
         </Button>
       </DialogActions>

@@ -1,17 +1,10 @@
 import type React from 'react'
 import { useState } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  DialogActions,
-  DialogContent,
-  InputAdornment,
-  LinearProgress,
-  TextField,
-  Typography,
-} from '@mui/material'
 import { User, Lock } from 'lucide-react'
+import { Alert } from '@ui/Alert'
+import { Button } from '@ui/Button'
+import { DialogActions, DialogContent } from '@ui/Dialog'
+import { TextField } from '@ui/TextField'
 import { Turnstile } from './Turnstile'
 import { useCreagenEditor } from '../creagen-editor/CreagenContext'
 
@@ -19,6 +12,34 @@ interface PasswordStrength {
   score: number
   label: string
   color: 'error' | 'warning' | 'success'
+}
+
+const strengthFill: Record<PasswordStrength['color'], string> = {
+  error: 'bg-(--color-icon-error)',
+  warning: 'bg-(--color-icon-warn)',
+  success: 'bg-(--color-icon-success)',
+}
+
+const strengthText: Record<PasswordStrength['color'], string> = {
+  error: 'text-(--color-icon-error)',
+  warning: 'text-(--color-icon-warn)',
+  success: 'text-(--color-icon-success)',
+}
+
+const usernamePattern = /^[a-z0-9][a-z0-9._-]{1,30}[a-z0-9]$/
+
+function getUsernameError(username: string): string | null {
+  if (username.length === 0) return null
+  if (username.length < 3) {
+    return 'Username must be at least 3 characters'
+  }
+  if (username.length > 32) {
+    return 'Username must be at most 32 characters'
+  }
+  if (!usernamePattern.test(username)) {
+    return 'Username can only contain lowercase letters, numbers, dots, underscores, and hyphens'
+  }
+  return null
 }
 
 function getPasswordStrength(password: string): PasswordStrength {
@@ -48,7 +69,8 @@ export function SignupForm({
   onClose,
   onSubmit,
 }: SignupFormProps) {
-  const turnstileSiteKey = useCreagenEditor().config.turnstileSiteKey ?? undefined
+  const turnstileSiteKey =
+    useCreagenEditor().config.turnstileSiteKey ?? undefined
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [repeatPassword, setRepeatPassword] = useState('')
@@ -59,11 +81,10 @@ export function SignupForm({
     password.length > 0 ? getPasswordStrength(password) : null
   const passwordMismatch =
     repeatPassword.length > 0 && password !== repeatPassword
+  const usernameError = getUsernameError(username)
 
   const isValid =
-    /^[a-z0-9](?:[a-z0-9._-]{1,30}[a-z0-9])?$/.test(username) &&
-    username.length >= 3 &&
-    username.length <= 32 &&
+    usernamePattern.test(username) &&
     password.length >= 8 &&
     password.length <= 128 &&
     password === repeatPassword &&
@@ -89,7 +110,7 @@ export function SignupForm({
   return (
     <form onSubmit={handleSubmit}>
       <DialogContent>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+        <div className="flex flex-col gap-4 pt-2">
           {displayError != null && (
             <Alert severity="error">{displayError}</Alert>
           )}
@@ -101,26 +122,12 @@ export function SignupForm({
             label="Username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            fullWidth
             required
             autoFocus
             autoComplete="username"
-            size="small"
-            error={username.length > 0 && username.length < 3}
-            helperText={
-              username.length > 0 && username.length < 3
-                ? 'Username must be at least 3 characters'
-                : undefined
-            }
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <User size={16}  />
-                  </InputAdornment>
-                ),
-              },
-            }}
+            error={usernameError != null}
+            helperText={usernameError ?? undefined}
+            startIcon={<User size={16} />}
           />
           <TextField
             name="password"
@@ -128,41 +135,30 @@ export function SignupForm({
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            fullWidth
             required
             autoComplete="new-password"
-            size="small"
             error={password.length > 0 && password.length < 8}
             helperText={
               password.length > 0 && password.length < 8
                 ? 'Password must be at least 8 characters'
                 : undefined
             }
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Lock size={16}  />
-                  </InputAdornment>
-                ),
-              },
-            }}
+            startIcon={<Lock size={16} />}
           />
           {passwordStrength != null && (
-            <Box sx={{ mt: -1 }}>
-              <LinearProgress
-                variant="determinate"
-                value={passwordStrength.score}
-                color={passwordStrength.color}
-                sx={{ borderRadius: 1, height: 5 }}
-              />
-              <Typography
-                variant="caption"
-                color={`${passwordStrength.color}.main`}
+            <div className="-mt-2 flex flex-col gap-0.5">
+              <div className="h-1.25 overflow-hidden rounded-sm bg-(--color-bg-hover)">
+                <div
+                  className={`h-full rounded-sm ${strengthFill[passwordStrength.color]}`}
+                  style={{ width: `${passwordStrength.score}%` }}
+                />
+              </div>
+              <span
+                className={`text-xs ${strengthText[passwordStrength.color]}`}
               >
                 {passwordStrength.label}
-              </Typography>
-            </Box>
+              </span>
+            </div>
           )}
           <TextField
             name="password-repeat"
@@ -170,41 +166,27 @@ export function SignupForm({
             type="password"
             value={repeatPassword}
             onChange={(e) => setRepeatPassword(e.target.value)}
-            fullWidth
             required
             autoComplete="new-password"
-            size="small"
             error={passwordMismatch}
             helperText={passwordMismatch ? 'Passwords do not match' : undefined}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Lock size={16}  />
-                  </InputAdornment>
-                ),
-              },
-            }}
+            startIcon={<Lock size={16} />}
           />
-          {
-            turnstileSiteKey && (
-              <Turnstile
-                siteKey={turnstileSiteKey}
-                onSuccess={setTurnstileToken}
-                onExpire={() => setTurnstileToken(null)}
-                onError={() => setTurnstileToken(null)}
-              />
-            )
-          }
-        </Box>
+          {turnstileSiteKey && (
+            <Turnstile
+              siteKey={turnstileSiteKey}
+              onSuccess={setTurnstileToken}
+              onExpire={() => setTurnstileToken(null)}
+              onError={() => setTurnstileToken(null)}
+            />
+          )}
+        </div>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button
-          type="submit"
-          variant="contained"
-          disabled={loading || !isValid}
-        >
+        <Button variant="text" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={loading || !isValid}>
           Sign up
         </Button>
       </DialogActions>

@@ -1,9 +1,9 @@
-import { Button } from '@mui/material'
 import { LogIn, UserPlus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useCreagenEditor } from '../creagen-editor/CreagenContext'
 import { logger } from '../logs/logger'
 import type { RemoteClientStorage } from '../storage/RemoteClientStorage'
+import { Button } from '@ui/Button'
 import { AccountModal } from './AccountModal'
 import { LoginModal } from './LoginModal'
 
@@ -15,25 +15,6 @@ export function LoginButton() {
   const storage = useCreagenEditor().storage as RemoteClientStorage
   const user = storage.user
 
-  const buttonSx = useMemo(
-    () => ({
-      fontSize: '0.7rem',
-      py: 0.25,
-      px: 0.5,
-      minWidth: 0,
-      color: 'primary.main' as const,
-      '& .MuiButton-startIcon': {
-        marginRight: 0.5,
-        marginLeft: -0.5,
-        '& svg': {
-          width: 14,
-          height: 14,
-        },
-      },
-    }),
-    [],
-  )
-
   function handleLogout() {
     storage.logout().catch(logger.error)
   }
@@ -44,27 +25,25 @@ export function LoginButton() {
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+    <div className="flex min-w-0 items-center">
       <Button
-        size="small"
         variant="text"
-        color="primary"
+        size="xs"
         onClick={() => (user ? setOpen(true) : openWithMode('login'))}
-        sx={{ ...buttonSx, mr: 0.25 }}
+        className="mr-1"
         startIcon={user ? undefined : <LogIn />}
       >
-        {user?.username ?? 'Login'}
+        {user?.username.toUpperCase() ?? 'LOGIN'}
       </Button>
       {!user && (
         <Button
-          size="small"
           variant="text"
           color="inherit"
+          size="xs"
           onClick={() => openWithMode('signup')}
-          sx={buttonSx}
           startIcon={<UserPlus />}
         >
-          Sign up
+          SIGN UP
         </Button>
       )}
       {user ? (

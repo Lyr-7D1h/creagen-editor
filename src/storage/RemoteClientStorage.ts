@@ -291,7 +291,7 @@ export class RemoteClientStorage implements ClientStorage {
               })(),
             ),
           )
-          return { sketches } as Export
+          return { sketches }
         })(),
       )
     }
