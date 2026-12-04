@@ -21,6 +21,7 @@ import { editorEvents } from '../events/events'
 import { createContextLogger } from '../logs/logger'
 import type { Settings } from '../settings/Settings'
 import type { ThemeValue } from '../settings/SettingsConfig'
+import type { EditorBackend } from './createEditor'
 import { registerCompletionProvider } from './registerCompletionProvider'
 
 const logger = createContextLogger('editor')
@@ -112,7 +113,7 @@ export function getTheme(theme: ThemeValue): EditorTheme {
 }
 
 /** The actual code editor, responsible for text modification */
-export class Editor {
+export class Editor implements EditorBackend {
   private theme!: EditorTheme // NOTE: set by updateFromSettings
   private readonly editor: m.editor.IStandaloneCodeEditor
   private vimMode: m.editor.IStandaloneCodeEditor | null
@@ -123,6 +124,9 @@ export class Editor {
 
   private cleanAlternativeVersionId: number
   private dirty = false
+  /** Bumped on clearKeybinds() to invalidate previously registered commands */
+  private keybindGeneration = 0
+  private keybindGenerationContext: m.editor.IContextKey<number> | null = null
 
   static create(settings: Settings) {
     handleBeforeMount(monaco)
@@ -161,6 +165,10 @@ export class Editor {
     this.vimMode = null
     this.fullscreendecorators = null
     this.cleanAlternativeVersionId = this.getAlternativeVersionId()
+    this.keybindGenerationContext = this.editor.createContextKey(
+      'creagenEditorKeybindGeneration',
+      0,
+    )
 
     settings.onAny(({ key }) => {
       if (key.startsWith('editor')) this.updateFromSettings(settings)
@@ -216,8 +224,19 @@ export class Editor {
    * @param preventDefault Whether to prevent default browser behavior (default: true)
    */
   addKeybind(keybinding: number, handler: (...args: unknown[]) => void) {
-    // Register with Monaco editor
-    this.editor.addCommand(keybinding, handler)
+    // Register with Monaco editor, scoped to the current generation so that
+    // clearKeybinds() can disable all previously registered commands.
+    this.editor.addCommand(
+      keybinding,
+      handler,
+      `creagenEditorKeybindGeneration == ${this.keybindGeneration}`,
+    )
+  }
+
+  /** Remove all app keybindings registered via addKeybind */
+  clearKeybinds() {
+    this.keybindGeneration++
+    this.keybindGenerationContext?.set(this.keybindGeneration)
   }
 
   private setRelativeLines(value: boolean) {

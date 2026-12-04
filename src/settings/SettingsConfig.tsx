@@ -69,6 +69,35 @@ export const SETTINGS_CONFIG = {
     },
     default: 'system' as ThemeValue,
   },
+  'editor.backend': {
+    type: 'param',
+    label: 'Editor backend',
+    details:
+      'Experimental: the CodeMirror backend does not have language features (completion, diagnostics, go to definition) yet. Takes effect on reload.',
+    render: (value, onChangeFn) => {
+      return (
+        <Select<'monaco' | 'codemirror'>
+          value={value as 'monaco' | 'codemirror'}
+          onChange={(e: ChangeEvent<HTMLSelectElement>) => {
+            const newValue = e.target.value
+            if (newValue === 'monaco' || newValue === 'codemirror') {
+              onChangeFn?.(newValue)
+            }
+          }}
+          options={[
+            { value: 'monaco', label: 'Monaco' },
+            { value: 'codemirror', label: 'CodeMirror (experimental)' },
+          ]}
+        />
+      )
+    },
+    validate: (value) => {
+      if (value !== 'monaco' && value !== 'codemirror')
+        return 'Editor backend must be monaco or codemirror'
+      return null
+    },
+    default: 'monaco' as 'monaco' | 'codemirror',
+  },
   'editor.format_on_render': {
     type: 'param' as const,
     label: 'Format on render',

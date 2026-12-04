@@ -860,21 +860,23 @@ export function ParamsViewPresentation({
             </IconButton>
           </span>
         </Tooltip>
-        <Select
-          value={String(regenIntervalMs)}
-          onChange={(e) => onRegenIntervalChange(Number(e.target.value))}
-          disabled={configs.size === 0}
-          options={[
-            { value: '0', label: 'Off' },
-            { value: '1000', label: '1s' },
-            { value: '2000', label: '2s' },
-            { value: '3000', label: '3s' },
-            { value: '5000', label: '5s' },
-            { value: '8000', label: '8s' },
-            { value: '13000', label: '13s' },
-          ]}
-          className="ml-0.5 w-22!"
-        />
+        <Tooltip content="Randomize all parameters on an interval" side="bottom">
+          <Select
+            value={String(regenIntervalMs)}
+            onChange={(e) => onRegenIntervalChange(Number(e.target.value))}
+            disabled={configs.size === 0}
+            options={[
+              { value: '0', label: 'Off' },
+              { value: '1000', label: '1s' },
+              { value: '2000', label: '2s' },
+              { value: '3000', label: '3s' },
+              { value: '5000', label: '5s' },
+              { value: '8000', label: '8s' },
+              { value: '13000', label: '13s' },
+            ]}
+            className="ml-0.5 w-22!"
+          />
+        </Tooltip>
         <Checkbox
           checked={compactLayout}
           onChange={onCompactLayoutChange}

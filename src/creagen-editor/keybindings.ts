@@ -1,6 +1,6 @@
 import { KeyCode, KeyMod } from 'monaco-editor'
 import z from 'zod'
-import type { Editor } from '../editor/Editor'
+import type { EditorBackend } from '../editor/createEditor'
 import { createContextLogger } from '../logs/logger'
 import { groupBy } from '../util'
 import type { Command } from './commands'
@@ -104,6 +104,8 @@ export class Keybindings {
     }
     this.browserHandlers = []
     this.handlers.clear()
+    // Invalidate previously registered editor keybinds so removed ones stop firing
+    this.editor.editor.clearKeybinds()
 
     const bindsByCommand = groupBy(
       defaultKeybindings.map((kb) => ({ ...kb, custom: false })),
@@ -134,7 +136,7 @@ export class Keybindings {
   }
 
   private addKeybind(
-    editor: Editor,
+    editor: EditorBackend,
     keybind: Keybinding,
     handler: (...args: unknown[]) => void,
     preventDefault: boolean = true,

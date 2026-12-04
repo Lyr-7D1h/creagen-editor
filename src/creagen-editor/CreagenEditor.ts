@@ -15,7 +15,8 @@ import type {
 } from 'versie'
 import z from 'zod'
 import { Controller } from '../controller/Controller'
-import { Editor } from '../editor/Editor'
+import type { EditorBackend } from '../editor/createEditor'
+import { createEditor } from '../editor/createEditor'
 import { editorEvents } from '../events/events'
 import type { LibraryImport } from '../importer'
 import { Importer } from '../importer'
@@ -92,7 +93,7 @@ export class CreagenEditor {
       config.sandboxRuntimeUrl,
       config.sandboxAllowSameOrigin,
     )
-    const editor = Editor.create(settings)
+    const editor = createEditor(settings)
 
     const customKeybindings = (await storage.getCustomKeybindings()) ?? []
 
@@ -109,7 +110,7 @@ export class CreagenEditor {
   private constructor(
     public config: CreagenEditorConfig,
     public sandbox: Sandbox,
-    public editor: Editor,
+    public editor: EditorBackend,
     public settings: Settings,
     public storage: ClientStorage,
     customKeybindings: CustomKeybinding[],

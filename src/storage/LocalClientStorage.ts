@@ -74,7 +74,12 @@ export class LocalClientStorage implements ClientStorage {
   }
 
   import(data: Export) {
-    return this.indexdb.import(data)
+    return this.indexdb.import({
+      version: data.version,
+      bookmarks: data.bookmarks ?? [],
+      commits: data.commits ?? [],
+      blobs: data.blobs ?? [],
+    })
   }
   export(opts: ExportOptions) {
     return this.indexdb.export(opts)

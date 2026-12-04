@@ -1,11 +1,19 @@
 .creagen-fullscreen {
-  background-color: rgba(30, 30, 30, 40);
+  background-color: rgb(30, 30, 30);
 }
 .inline-selected-text.creagen-fullscreen {
-  background-color: rgba(255, 255, 255, 40);
+  background-color: rgb(255, 255, 255);
 }
 
 /* Hide border around monaco */
 .monaco-editor {
   --vscode-focusBorder: #00000000 !important;
+}
+
+/* CodeMirror backend */
+.cm-editor {
+  outline: none;
+}
+.cm-editor.creagen-fullscreen {
+  background: transparent;
 }
