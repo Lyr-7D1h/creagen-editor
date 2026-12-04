@@ -163,9 +163,13 @@ function IntegerInput({
   const [localValue, setLocalValue] = React.useState(String(value))
   const [isValid, setIsValid] = React.useState(true)
 
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  const lastCommittedValueRef = React.useRef(value)
+
   React.useEffect(() => {
     setLocalValue(String(value))
     setIsValid(true)
+    lastCommittedValueRef.current = value
   }, [value])
 
   const min = config.min
@@ -182,27 +186,43 @@ function IntegerInput({
     setIsValid(valid)
   }
 
-  const commit = () => {
-    const val = parseInt(localValue, 10)
-    if (val === value) return
-    const valid = !isNaN(val) && Params.isValidValue(config, val)
-    setIsValid(valid)
-    if (valid) {
-      onChange(val)
-    } else {
-      setLocalValue(String(value))
-    }
-  }
+  const commit = React.useCallback(
+    (rawValue: string) => {
+      const val = parseInt(rawValue, 10)
+      if (val === value || val === lastCommittedValueRef.current) return
+      const valid = !isNaN(val) && Params.isValidValue(config, val)
+      setIsValid(valid)
+      if (valid) {
+        lastCommittedValueRef.current = val
+        onChange(val)
+      } else {
+        setLocalValue(String(value))
+      }
+    },
+    [value, config, onChange],
+  )
+
+  // The native `change` event fires when the number input's stepper arrows
+  // are clicked, while the field keeps focus (React's `onChange` only sees
+  // the `input` event), so commit those updates too.
+  React.useEffect(() => {
+    const input = inputRef.current
+    if (!input) return
+    const handleNativeChange = () => commit(input.value)
+    input.addEventListener('change', handleNativeChange)
+    return () => input.removeEventListener('change', handleNativeChange)
+  }, [commit])
 
   const textField = (
     <TextField
+      ref={inputRef}
       type="number"
       value={localValue}
       onChange={(e) => handleChange(e.target.value)}
-      onBlur={() => commit()}
+      onBlur={() => commit(localValue)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
-          commit()
+          commit(localValue)
         }
       }}
       min={min}
@@ -255,9 +275,13 @@ function FloatInput({
   const [localValue, setLocalValue] = React.useState(String(value))
   const [isValid, setIsValid] = React.useState(true)
 
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  const lastCommittedValueRef = React.useRef(value)
+
   React.useEffect(() => {
     setLocalValue(String(value))
     setIsValid(true)
+    lastCommittedValueRef.current = value
   }, [value])
 
   const min = config.min
@@ -275,27 +299,43 @@ function FloatInput({
     setIsValid(valid)
   }
 
-  const commit = () => {
-    const val = parseFloat(localValue)
-    if (val === value) return
-    const valid = !isNaN(val) && Params.isValidValue(config, val)
-    setIsValid(valid)
-    if (valid) {
-      onChange(val)
-    } else {
-      setLocalValue(String(value))
-    }
-  }
+  const commit = React.useCallback(
+    (rawValue: string) => {
+      const val = parseFloat(rawValue)
+      if (val === value || val === lastCommittedValueRef.current) return
+      const valid = !isNaN(val) && Params.isValidValue(config, val)
+      setIsValid(valid)
+      if (valid) {
+        lastCommittedValueRef.current = val
+        onChange(val)
+      } else {
+        setLocalValue(String(value))
+      }
+    },
+    [value, config, onChange],
+  )
+
+  // The native `change` event fires when the number input's stepper arrows
+  // are clicked, while the field keeps focus (React's `onChange` only sees
+  // the `input` event), so commit those updates too.
+  React.useEffect(() => {
+    const input = inputRef.current
+    if (!input) return
+    const handleNativeChange = () => commit(input.value)
+    input.addEventListener('change', handleNativeChange)
+    return () => input.removeEventListener('change', handleNativeChange)
+  }, [commit])
 
   const textField = (
     <TextField
+      ref={inputRef}
       type="number"
       value={localValue}
       onChange={(e) => handleChange(e.target.value)}
-      onBlur={() => commit()}
+      onBlur={() => commit(localValue)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
-          commit()
+          commit(localValue)
         }
       }}
       min={min}

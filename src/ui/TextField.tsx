@@ -1,10 +1,11 @@
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import type { InputHTMLAttributes, ReactNode, Ref } from 'react'
 
 interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
   error?: boolean
   helperText?: string
   startIcon?: ReactNode
+  ref?: Ref<HTMLInputElement>
 }
 
 export function TextField({
@@ -14,6 +15,7 @@ export function TextField({
   startIcon,
   className = '',
   placeholder,
+  ref,
   ...props
 }: TextFieldProps) {
   const hasLabel = label != null && label !== ''
@@ -27,6 +29,7 @@ export function TextField({
           </span>
         )}
         <input
+          ref={ref}
           className={`peer w-full rounded-md border bg-(--color-surface) py-2.5 text-sm text-(--color-text-primary) transition-colors outline-none placeholder:text-(--color-text-disabled) focus-visible:ring-2 focus-visible:ring-(--color-icon-warn) focus-visible:ring-offset-1 disabled:opacity-50 ${
             error
               ? 'border-(--color-icon-error)'
