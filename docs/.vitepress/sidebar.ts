@@ -13,16 +13,10 @@ export const sidebar = [
   },
   {
     text: 'Library',
-    items: [
-      { text: 'About', link: '/creagen' },
-      { text: 'Roadmap', link: '/creagen/roadmap' },
-    ],
+    items: [{ text: 'About', link: '/creagen' }],
   },
   {
     text: 'Development',
-    items: [
-      { text: 'Usage', link: '/development/usage' },
-      { text: 'Roadmap', link: '/development/roadmap' },
-    ],
+    items: [{ text: 'Usage', link: '/development/usage' }],
   },
 ]
