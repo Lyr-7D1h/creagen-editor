@@ -1,5 +1,5 @@
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import { Controller } from '../src/controller/Controller'
 import { ErrorBoundary } from '../src/creagen-editor/ErrorBoundary'
@@ -13,10 +13,9 @@ import { ParamsViewPresentation } from '../src/params/ParamsViewPresentation'
 import { UrlMutator } from '../src/UrlMutator'
 import '../src/styles.css'
 
-let initialized = false
-
 export function ControllerApp() {
   const [controller, setController] = useState<Controller | null>(null)
+  const initializedRef = useRef(false)
   const [configs, setConfigs] = useState(new Map<string, ParamConfig>())
   const [values, setValues] = useState(new Map<string, unknown>())
   const [compactLayout, setCompactLayout] = useState(false)
@@ -37,7 +36,7 @@ export function ControllerApp() {
         controller.onMessage((msg) => {
           switch (msg.type) {
             case 'editor:param-delete': {
-              if (!initialized) return
+              if (!initializedRef.current) return
               setConfigs((prev) => {
                 const next = new Map(prev)
                 next.delete(msg.key)
@@ -46,7 +45,7 @@ export function ControllerApp() {
               return
             }
             case 'editor:param-add': {
-              if (!initialized) return
+              if (!initializedRef.current) return
               setConfigs((prev) => {
                 const next = new Map(prev)
                 next.set(msg.key, msg.config)
@@ -55,7 +54,7 @@ export function ControllerApp() {
               return
             }
             case 'editor:param-value': {
-              if (!initialized) return
+              if (!initializedRef.current) return
               setValues((prev) => {
                 const next = new Map(prev)
                 next.set(msg.key, msg.value)
@@ -64,13 +63,14 @@ export function ControllerApp() {
               return
             }
             case 'editor:param-regen-interval': {
-              if (!initialized) return
+              if (!initializedRef.current) return
               setRegenInterval(msg.value)
               return
             }
             case 'editor:state': {
-              if (initialized) return
-              initialized = true
+              // Full-state replacement: apply every time, including
+              // state replays after a reconnect.
+              initializedRef.current = true
               setController(controller)
               setValues(new Map(msg.values))
               setConfigs(new Map(msg.configs))
