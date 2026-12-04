@@ -7,7 +7,6 @@ import type {
   BookmarkNotFoundError,
   Commit,
   CommitHash,
-  ExportOptions,
   IndexdbImport,
   InvalidBookmarkNameError,
   ParseError,
@@ -24,7 +23,7 @@ import { log, logger, Severity } from '../logs/logger'
 import { Params } from '../params/Params'
 import { Sandbox } from '../sandbox/Sandbox'
 import { Settings } from '../settings/Settings'
-import type { ClientStorage } from '../storage/ClientStorage'
+import type { ClientStorage, ExportOptions } from '../storage/ClientStorage'
 import { LocalClientStorage } from '../storage/LocalClientStorage'
 import { UrlMutator } from '../UrlMutator'
 import type { Command } from './commands'
@@ -720,5 +719,4 @@ const indexDbSchema = z.object({
   bookmarks: z.unknown().array(),
   commits: z.unknown().array(),
   blobs: z.unknown().array(),
-  delta: z.unknown().array(),
 })

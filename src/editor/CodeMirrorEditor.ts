@@ -1,5 +1,4 @@
 import {
-  autocompletion,
   closeBrackets,
   closeBracketsKeymap,
   completionKeymap,
@@ -49,8 +48,12 @@ import type { EditorBackend } from './createEditor'
 import type { EditorTheme } from './Editor'
 import { getTheme } from './Editor'
 import { relativeLineNumbers } from './relativeLineNumbers'
+import { formatDocument, tsLanguageSupport } from './tsLanguageSupport'
+import { getTsClient } from '../workers/tsClient'
 
 const logger = createContextLogger('editor-codemirror')
+
+const DOC_SYNC_DEBOUNCE_MS = 250
 
 /* ---------------------------------- themes --------------------------------- */
 
@@ -267,9 +270,9 @@ interface EditorOptions {
  * CodeMirror 6 implementation of the editor backend. Same surface as the
  * Monaco `Editor`, selectable via the `editor.backend` setting.
  *
- * Language features (completion, diagnostics, go to definition, ...) are
- * not wired up yet: the TypeScript worker protocol from step 2 will hook
- * into `addTypings`/`clearTypings`/`removeTypings` and the completion APIs.
+ * TypeScript language features run in a dedicated worker (TsCMWorker) and
+ * are wired up via `tsLanguageSupport` extensions: completion, diagnostics,
+ * hover, go to definition, quick info and formatting.
  */
 export class CodeMirrorEditor implements EditorBackend {
   private view!: EditorView
@@ -296,8 +299,8 @@ export class CodeMirrorEditor implements EditorBackend {
 
   private vimStatusEl: HTMLElement | null = null
 
-  /** Typings are stored until step 2 wires them into the TS language service */
-  private readonly typings = new Map<string, string>()
+  /** URIs of typings added via addTypings (extra libs live in the TS worker) */
+  private readonly typingUris = new Set<string>()
 
   private pendingScrollTop: number | null = null
   private pendingScrollLeft: number | null = null
@@ -361,6 +364,7 @@ export class CodeMirrorEditor implements EditorBackend {
     const { vim: vimEnabled, folding, relativeLines } = this.options
     return [
       javascript({ typescript: true }),
+      tsLanguageSupport(),
 
       // Core defaults (subset of basicSetup, without line numbers which are
       // controlled by the lineNumberCompartment / vim which is toggled below)
@@ -372,7 +376,6 @@ export class CodeMirrorEditor implements EditorBackend {
       indentOnInput(),
       bracketMatching(),
       closeBrackets(),
-      autocompletion(),
       rectangularSelection(),
       crosshairCursor(),
       highlightActiveLine(),
@@ -458,11 +461,28 @@ export class CodeMirrorEditor implements EditorBackend {
 
   private handleUpdate(update: ViewUpdate) {
     if (!update.docChanged) return
+    this.scheduleDocSync()
     const wasDirty = this.lastDirtyState
     const isDirty = this.dirty
     this.lastDirtyState = isDirty
     if (isDirty === wasDirty) return
     editorEvents.emit('editor:code-dirty', undefined)
+  }
+
+  private docSyncTimer: ReturnType<typeof setTimeout> | null = null
+
+  private scheduleDocSync() {
+    if (this.docSyncTimer !== null) clearTimeout(this.docSyncTimer)
+    this.docSyncTimer = setTimeout(() => {
+      this.docSyncTimer = null
+      void this.syncMainFile()
+    }, DOC_SYNC_DEBOUNCE_MS)
+  }
+
+  private syncMainFile() {
+    return getTsClient()
+      .then((client) => client.setMainFile(this.getValue()))
+      .catch((error) => logger.error('Failed to sync document', error))
   }
 
   html() {
@@ -474,10 +494,8 @@ export class CodeMirrorEditor implements EditorBackend {
     this.applyPendingScroll()
   }
 
-  format(): Promise<void> {
-    // TODO(step 2): prettier worker or LSP formatting
-    logger.warn('format() is not implemented for the CodeMirror backend yet')
-    return Promise.resolve()
+  async format(): Promise<void> {
+    await formatDocument(this.view)
   }
 
   addKeybind(keybinding: number, handler: (...args: unknown[]) => void) {
@@ -574,27 +592,29 @@ export class CodeMirrorEditor implements EditorBackend {
   }
 
   clearTypings() {
-    logger.info('clearing typings (CodeMirror backend stores them for step 2)')
-    this.typings.clear()
+    this.typingUris.clear()
+    getTsClient()
+      .then((client) => client.clearExtraLibs())
+      .catch((error) => logger.error('Failed to clear typings', error))
   }
 
   typingsExist(uri: string) {
-    return this.typings.has(uri)
+    return this.typingUris.has(uri)
   }
 
   addTypings(typings: string, uri: string) {
     if (this.typingsExist(uri)) return
-    logger.info(
-      `Adding typings for ${uri} (CodeMirror backend stores them for step 2)`,
-    )
-    this.typings.set(uri, typings)
+    this.typingUris.add(uri)
+    getTsClient()
+      .then((client) => client.addExtraLib(typings, uri))
+      .catch((error) => logger.error('Failed to add typings', error))
   }
 
   removeTypings(uri: string) {
-    if (this.typings.has(uri)) {
-      logger.info(`Removing typings for ${uri}`)
-      this.typings.delete(uri)
-    }
+    if (!this.typingUris.delete(uri)) return
+    getTsClient()
+      .then((client) => client.removeExtraLib(uri))
+      .catch((error) => logger.error('Failed to remove typings', error))
   }
 
   getValue() {
@@ -624,6 +644,7 @@ export class CodeMirrorEditor implements EditorBackend {
     })
     this.view.setState(nextState)
     this.markClean()
+    void this.syncMainFile()
     // The content just changed; re-attempt restoring the scroll position
     // (a pending position that couldn't stick on the empty doc).
     this.applyPendingScroll()

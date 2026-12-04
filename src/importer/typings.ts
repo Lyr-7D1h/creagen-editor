@@ -1,10 +1,9 @@
-import * as monaco from 'monaco-editor'
 import { JS_EXTENSION, TYPESCRIPT_IMPORT_REGEX } from '../constants'
 import { LIBRARY_CONFIGS } from '../creagen-editor/libraryConfigs'
 import type { PackageJson } from '../importer'
 import { Importer } from '../importer'
 import { logger } from '../logs/logger'
-import { getTypeScriptWorker } from '../workers/getTypeScriptWorker'
+import { getTsClient } from '../workers/tsClient'
 import { resolveExports } from './exportMapResolver'
 import { Path } from './path'
 
@@ -67,7 +66,7 @@ async function resolveImports(
   let typings = await response.text()
 
   // Extract imports using TypeScript worker if available, otherwise regex
-  const fileName = `file:///${pkg?.name || 'package'}${path.toString()}`
+  const fileName = `file:///${pkg?.name || 'package'}/${path.toString()}`
   const importStatements = await extractImports(fileName, typings)
 
   if (path.filename()?.endsWith('.d.ts') ?? false) path = path.pop()
@@ -145,38 +144,15 @@ async function extractImports(
   content: string,
 ): Promise<Array<{ module: string; start: number; end: number }>> {
   try {
-    // Try to use TypeScript worker for accurate parsing
-    // The worker needs a Monaco model to analyze the file
-    // Monaco's TypeScript language service operates on models, not raw strings
-    const uri = monaco.Uri.parse(fileName)
-    let model = monaco.editor.getModel(uri)
-    const shouldCleanup = !model
-
-    if (!model) {
-      // Create a temporary model so the worker can analyze it
-      // The model registers itself with Monaco's language service
-      model = monaco.editor.createModel(content, 'typescript', uri)
-    }
-
-    try {
-      // Get worker for this specific URI - this ensures the worker is synced with the model
-      const worker = await getTypeScriptWorker(uri)
-      // The fileName must match the model's URI for the worker to find it
-      const imports = await worker.getModuleImports(fileName)
-      return imports
-    } finally {
-      // Clean up temporary model to avoid memory leaks
-      if (shouldCleanup && model) {
-        model.dispose()
-      }
-    }
+    // Use the TypeScript worker for accurate parsing (strings in, strings out)
+    const client = await getTsClient()
+    return await client.getModuleImports(fileName, content)
   } catch (e) {
     logger.warn(
       `Failed to use typescript lsp for extracting type imports on ${fileName}: `,
       e,
     )
     // Fallback to regex parsing if worker is unavailable
-    // This happens during initial load or if TypeScript language isn't registered yet
     const matches = [...content.matchAll(TYPESCRIPT_IMPORT_REGEX)]
     return matches
       .map((match) => {

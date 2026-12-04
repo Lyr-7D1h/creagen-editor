@@ -1,28 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-argument */
 /* eslint-disable @typescript-eslint/require-await */
 /* eslint-disable @typescript-eslint/unbound-method */
-import * as monaco from 'monaco-editor'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PackageJson } from './index'
 
 // Mock modules BEFORE importing the module under test
-vi.mock('monaco-editor', () => ({
-  Uri: {
-    parse: vi.fn((uri: string) => ({ toString: () => uri })),
-  },
-  editor: {
-    createModel: vi.fn(() => ({
-      dispose: vi.fn(),
-    })),
-    getModel: vi.fn(() => null),
-  },
-}))
-
-vi.mock('../workers/getTypeScriptWorker', () => ({
-  getTypeScriptWorker: vi.fn(),
+vi.mock('../workers/tsClient', () => ({
+  getTsClient: vi.fn(),
 }))
 
 vi.mock('./index', () => ({
@@ -32,7 +18,7 @@ vi.mock('./index', () => ({
 }))
 
 // Now import the modules
-import { getTypeScriptWorker } from '../workers/getTypeScriptWorker'
+import { getTsClient } from '../workers/tsClient'
 import { Importer } from './index'
 import { getTypings } from './typings'
 
@@ -46,12 +32,10 @@ describe('typings resolution', () => {
     // Reset fetch mock
     global.fetch = vi.fn()
 
-    // Setup default worker mock to return imports
-    vi.mocked(getTypeScriptWorker).mockResolvedValue({
+    // Setup default worker client mock to return no imports
+    vi.mocked(getTsClient).mockResolvedValue({
       getModuleImports: vi.fn().mockResolvedValue([]),
-      getCompletionsWithImportsAtPosition: vi.fn(),
-      getCompletionEntryDetailsWithImports: vi.fn(),
-    })
+    } as any)
   })
 
   describe('getTypings', () => {
@@ -150,17 +134,15 @@ describe('typings resolution', () => {
       // Helper file
       const helperFile = 'export type Helper = string'
 
-      // Mock worker to return the import for both calls
+      // Mock client to return the import for both calls
       const mockGetModuleImports = vi
         .fn()
         .mockResolvedValueOnce([{ module: './helper', start: 0, end: 31 }]) // First call for main file
         .mockResolvedValueOnce([]) // Second call for helper file (no imports)
 
-      vi.mocked(getTypeScriptWorker).mockResolvedValue({
+      vi.mocked(getTsClient).mockResolvedValue({
         getModuleImports: mockGetModuleImports,
-        getCompletionsWithImportsAtPosition: vi.fn(),
-        getCompletionEntryDetailsWithImports: vi.fn(),
-      })
+      } as any)
 
       vi.mocked(fetch)
         .mockResolvedValueOnce({
@@ -192,18 +174,16 @@ describe('typings resolution', () => {
 
       const mainFile = `import { Thing } from 'external-package'\nexport type Main = Thing`
 
-      // Mock worker to return the import
+      // Mock client to return the import
       const mockGetModuleImports = vi
         .fn()
         .mockResolvedValueOnce([
           { module: 'external-package', start: 0, end: 38 },
         ])
 
-      vi.mocked(getTypeScriptWorker).mockResolvedValue({
+      vi.mocked(getTsClient).mockResolvedValue({
         getModuleImports: mockGetModuleImports,
-        getCompletionsWithImportsAtPosition: vi.fn(),
-        getCompletionEntryDetailsWithImports: vi.fn(),
-      })
+      } as any)
 
       const externalLibrary = {
         name: 'external-package',
@@ -241,16 +221,14 @@ describe('typings resolution', () => {
       const fileB = `import { A } from './index'\nexport type B = A`
 
       let callCount = 0
-      vi.mocked(getTypeScriptWorker).mockResolvedValue({
+      vi.mocked(getTsClient).mockResolvedValue({
         getModuleImports: vi.fn().mockImplementation(async () => {
           callCount++
           if (callCount === 1) return [{ module: './b', start: 0, end: 20 }]
           if (callCount === 2) return [{ module: './index', start: 0, end: 25 }]
           return []
         }),
-        getCompletionsWithImportsAtPosition: vi.fn(),
-        getCompletionEntryDetailsWithImports: vi.fn(),
-      })
+      } as any)
 
       vi.mocked(fetch)
         .mockResolvedValueOnce({
@@ -279,8 +257,8 @@ describe('typings resolution', () => {
       const mainFile = `import { Helper } from './helper'\nexport type Main = Helper`
       const helperFile = 'export type Helper = string'
 
-      // Make worker throw an error
-      vi.mocked(getTypeScriptWorker).mockRejectedValueOnce(
+      // Make the client throw an error
+      vi.mocked(getTsClient).mockRejectedValueOnce(
         new Error('Worker not available'),
       )
 
@@ -317,17 +295,15 @@ describe('typings resolution', () => {
       const mainFile = `import { Helper } from './utils'\nexport type Main = Helper`
       const utilsFile = 'export type Helper = string'
 
-      // Mock worker for both file calls
+      // Mock client for both file calls
       const mockGetModuleImports = vi
         .fn()
         .mockResolvedValueOnce([{ module: './utils', start: 0, end: 28 }]) // First call for main file
         .mockResolvedValueOnce([]) // Second call for utils file (no imports)
 
-      vi.mocked(getTypeScriptWorker).mockResolvedValue({
+      vi.mocked(getTsClient).mockResolvedValue({
         getModuleImports: mockGetModuleImports,
-        getCompletionsWithImportsAtPosition: vi.fn(),
-        getCompletionEntryDetailsWithImports: vi.fn(),
-      })
+      } as any)
 
       vi.mocked(fetch)
         .mockResolvedValueOnce({
@@ -351,8 +327,8 @@ describe('typings resolution', () => {
     })
   })
 
-  describe('Monaco model management', () => {
-    it('should create temporary models for worker', async () => {
+  describe('TypeScript client usage', () => {
+    it('should ask the worker client for module imports with file content', async () => {
       const pkg: PackageJson = {
         name: 'test-package',
         version: { version: '1.0.0' } as any,
@@ -366,44 +342,18 @@ describe('typings resolution', () => {
         text: async () => mockTypings,
       } as Response)
 
+      const mockGetModuleImports = vi.fn().mockResolvedValue([])
+      vi.mocked(getTsClient).mockResolvedValue({
+        getModuleImports: mockGetModuleImports,
+      } as any)
+
       await getTypings('https://cdn.example.com', pkg)
 
-      // Should create a model
-      expect(monaco.editor.createModel).toHaveBeenCalled()
-
-      // Should dispose the model
-      const mockModel = vi.mocked(monaco.editor.createModel).mock.results[0]
-        ?.value
-      expect(mockModel?.dispose).toHaveBeenCalled()
-    })
-
-    it('should not dispose existing models', async () => {
-      const pkg: PackageJson = {
-        name: 'test-package',
-        version: { version: '1.0.0' } as any,
-        typings: 'index.d.ts',
-      }
-
-      const mockTypings = 'export type Foo = string'
-      const existingModel = { dispose: vi.fn() }
-
-      // Mock an existing model
-      vi.mocked(monaco.editor.getModel).mockReturnValueOnce(
-        existingModel as any,
+      expect(getTsClient).toHaveBeenCalled()
+      expect(mockGetModuleImports).toHaveBeenCalledWith(
+        'file:///test-package/index.d.ts',
+        mockTypings,
       )
-
-      vi.mocked(fetch).mockResolvedValueOnce({
-        status: 200,
-        text: async () => mockTypings,
-      } as Response)
-
-      await getTypings('https://cdn.example.com', pkg)
-
-      // Should not create a new model
-      expect(monaco.editor.createModel).not.toHaveBeenCalled()
-
-      // Should not dispose existing model
-      expect(existingModel.dispose).not.toHaveBeenCalled()
     })
   })
 })

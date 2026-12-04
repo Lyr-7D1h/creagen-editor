@@ -1,6 +1,12 @@
 // allow for css imports with bundler
 declare module '*.css'
 
+// allow for raw text imports with bundler (e.g. embedded TypeScript default libs)
+declare module '*?raw' {
+  const content: string
+  export default content
+}
+
 // allow for worker imports with bundler
 declare module '*?worker' {
   const workerConstructor: {
