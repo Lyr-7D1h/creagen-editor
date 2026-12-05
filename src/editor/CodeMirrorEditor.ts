@@ -44,12 +44,12 @@ import { editorEvents } from '../events/events'
 import { createContextLogger } from '../logs/logger'
 import type { Settings } from '../settings/Settings'
 import { localStorage } from '../storage/LocalStorage'
+import { getTsClient } from '../workers/tsClient'
 import type { EditorBackend } from './createEditor'
 import type { EditorTheme } from './Editor'
 import { getTheme } from './Editor'
 import { relativeLineNumbers } from './relativeLineNumbers'
 import { formatDocument, tsLanguageSupport } from './tsLanguageSupport'
-import { getTsClient } from '../workers/tsClient'
 
 const logger = createContextLogger('editor-codemirror')
 
@@ -85,6 +85,7 @@ const lightTheme = EditorView.theme(
       color: '#6e6e6e',
       border: 'none',
     },
+    ...tsTooltipTheme(false),
   },
   { dark: false },
 )
@@ -109,6 +110,7 @@ const darkTheme = EditorView.theme(
       color: '#858585',
       border: 'none',
     },
+    ...tsTooltipTheme(true),
   },
   { dark: true },
 )
@@ -137,6 +139,7 @@ const fullscreenTheme = EditorView.theme(
       color: '#ffffff',
     },
     '.cm-gutters': { backgroundColor: 'transparent', color: '#ffffffcc' },
+    ...tsTooltipTheme(true),
   },
   { dark: true },
 )
@@ -155,6 +158,66 @@ const darkHighlightStyle = HighlightStyle.define([
   { tag: [t.variableName, t.definition(t.variableName)], color: '#9cdcfe' },
   { tag: [t.operator, t.punctuation], color: '#d4d4d4' },
 ])
+
+/**
+ * Styling shared by the code editor themes for the TypeScript hover tooltip
+ * (`cm-ts-tooltip`), including syntax highlight colours for signature parts.
+ * `dark` switches between a light and dark colour scheme.
+ */
+function tsTooltipTheme(dark: boolean) {
+  const frame = dark ? '#3c3c3c' : '#d8d8dc'
+  const surface = dark ? '#252526' : '#ffffff'
+  const text = dark ? '#d4d4d4' : '#24292f'
+  const sub = dark ? '#9a9a9a' : '#6e6e6e'
+  const mono =
+    "'SF Mono', 'JetBrains Mono', Consolas, 'Liberation Mono', Menlo, monospace"
+  return {
+    '.cm-tooltip': {
+      backgroundColor: surface,
+      color: text,
+      border: `1px solid ${frame}`,
+      borderRadius: '6px',
+      boxShadow: '0 6px 24px rgba(0, 0, 0, 0.28)',
+    },
+    '.cm-ts-tooltip': {
+      padding: '8px 10px',
+      fontSize: '12px',
+      lineHeight: '1.55',
+      maxWidth: '520px',
+      fontFamily: mono,
+    },
+    '.cm-ts-tooltip-sig': {
+      whiteSpace: 'pre-wrap',
+      overflowWrap: 'break-word',
+    },
+    '.cm-ts-tooltip-overloads': {
+      maxHeight: '220px',
+      overflowY: 'auto',
+    },
+    '.cm-ts-tooltip-overloads .cm-ts-tooltip-sig + .cm-ts-tooltip-sig': {
+      marginTop: '6px',
+      // A subtle, non-boxed divider keeps overloads visually distinct.
+      paddingTop: '6px',
+      borderTop: `1px solid ${frame}`,
+    },
+    '.cm-ts-tooltip-doc': {
+      marginTop: '8px',
+      paddingTop: '8px',
+      borderTop: `1px solid ${frame}`,
+      color: sub,
+      whiteSpace: 'pre-wrap',
+      overflowWrap: 'break-word',
+    },
+    '.cm-ts-tooltip .cm-ts-kw': { color: dark ? '#569cd6' : '#0000ff' },
+    '.cm-ts-tooltip .cm-ts-fn': { color: dark ? '#dcdcaa' : '#795e26' },
+    '.cm-ts-tooltip .cm-ts-type': { color: dark ? '#4ec9b0' : '#af00db' },
+    '.cm-ts-tooltip .cm-ts-cls': { color: dark ? '#4ec9b0' : '#267f99' },
+    '.cm-ts-tooltip .cm-ts-str': { color: dark ? '#ce9178' : '#a31515' },
+    '.cm-ts-tooltip .cm-ts-lt': { color: dark ? '#9cdcfe' : '#0451a5' },
+    '.cm-ts-tooltip .cm-ts-num': { color: dark ? '#b5cea8' : '#098658' },
+    '.cm-ts-tooltip .cm-ts-punct': { color: dark ? '#d4d4d4' : '#383a42' },
+  }
+}
 
 /* ------------------------- monaco keycode -> cm keymap ----------------------- */
 

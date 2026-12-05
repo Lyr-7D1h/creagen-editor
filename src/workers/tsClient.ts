@@ -53,7 +53,7 @@ export interface TsCompletionEntryDetails {
 export interface TsQuickInfo {
   kind: string
   kindModifiers: string
-  displayParts: Array<{ text: string }>
+  displayParts: Array<{ text: string; kind?: string }>
   documentation: Array<{ text: string }>
   start?: number
   length?: number

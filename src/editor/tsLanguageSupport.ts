@@ -308,22 +308,130 @@ const tsLinter: LintSource = (_view) =>
 
 /* -------------------------------- hover ------------------------------- */
 
-function quickInfoText(info: {
-  kind: string
-  displayParts: Array<{ text: string }>
+interface TsHoverInfo {
+  displayParts: Array<{ text: string; kind?: string }>
   documentation: Array<{ text: string }>
-}): string {
-  const display = info.displayParts.map((part) => part.text).join('')
-  const kind = info.kind ? `${info.kind} ` : ''
-  const doc = info.documentation.map((part) => part.text).join('')
-  return doc ? `${kind}${display}\n${doc}` : `${kind}${display}`
 }
 
-function renderTooltipDom(text: string, className: string): HTMLElement {
-  const dom = document.createElement('div')
-  dom.className = className
-  dom.textContent = text
-  return dom
+interface TsHoverPart {
+  text: string
+  kind?: string
+}
+
+/** Map a TS symbol display-part kind to a tooltip highlight class (or null). */
+function partClass(kind: string | undefined): string | null {
+  if (!kind) return null
+  if (kind === 'keyword' || kind === 'modifier' || kind === 'meta')
+    return 'cm-ts-kw'
+  if (kind === 'functionName' || kind === 'methodName') return 'cm-ts-fn'
+  if (
+    kind === 'typeName' ||
+    kind === 'interfaceName' ||
+    kind === 'enumName' ||
+    kind === 'typeParameterName'
+  )
+    return 'cm-ts-type'
+  if (kind === 'className' || kind === 'aliasName') return 'cm-ts-cls'
+  if (
+    kind === 'stringLiteral' ||
+    kind === 'string' ||
+    kind === 'jsxAttributeStringLiteralValue'
+  )
+    return 'cm-ts-str'
+  if (kind === 'parameterName' || kind === 'propertyName') return 'cm-ts-lt'
+  if (kind === 'numericLiteral' || kind === 'number') return 'cm-ts-num'
+  if (kind === 'punctuation') return 'cm-ts-punct'
+  return null
+}
+
+/**
+ * Split a flat list of TS display parts into signature blocks, where a blank
+ * line separates distinct overloads of a function.
+ */
+function splitOverloads(parts: TsHoverPart[]): TsHoverPart[][] {
+  // Break into individual lines first.
+  const lines: TsHoverPart[][] = []
+  let line: TsHoverPart[] = []
+  for (const part of parts) {
+    if (part.kind === 'lineBreak') {
+      lines.push(line)
+      line = []
+    } else {
+      line.push(part)
+    }
+  }
+  lines.push(line)
+
+  // Group consecutive non-blank lines into a single signature block. TS emits
+  // a blank line between each overload, so each block maps to one overload.
+  const blocks: TsHoverPart[][] = []
+  let current: TsHoverPart[] = []
+  for (const l of lines) {
+    const blank = l.every((part) => part.text.trim() === '')
+    if (blank) {
+      if (current.length > 0) {
+        blocks.push(current)
+        current = []
+      }
+    } else {
+      // Preserve the original line break between non-blank lines of a single
+      // signature; only blank lines (overload boundaries) split blocks.
+      if (current.length > 0) current.push({ text: '\n' })
+      current.push(...l)
+    }
+  }
+  if (current.length > 0) blocks.push(current)
+
+  // No line breaks at all: treat everything as a single signature.
+  return blocks.length > 0 ? blocks : [parts]
+}
+
+function renderSignature(parts: TsHoverPart[]): HTMLElement {
+  const sig = document.createElement('div')
+  sig.className = 'cm-ts-tooltip-sig'
+  for (const part of parts) {
+    if (part.text === '') continue
+    const cls = partClass(part.kind)
+    if (cls != null) {
+      const span = document.createElement('span')
+      span.className = cls
+      span.textContent = part.text
+      sig.appendChild(span)
+    } else {
+      sig.appendChild(document.createTextNode(part.text))
+    }
+  }
+  return sig
+}
+
+function renderTooltipDom(info: TsHoverInfo): HTMLElement {
+  const blocks = splitOverloads(info.displayParts)
+
+  const root = document.createElement('div')
+  root.className = 'cm-ts-tooltip'
+
+  // Signatures. Multiple overloads go into a scrollable list.
+  if (blocks.length === 1) {
+    root.appendChild(renderSignature(blocks[0]!))
+  } else {
+    const list = document.createElement('div')
+    list.className = 'cm-ts-tooltip-overloads'
+    for (const block of blocks) list.appendChild(renderSignature(block))
+    root.appendChild(list)
+  }
+
+  const doc = info.documentation
+    .map((part) => part.text)
+    .join('')
+    .trim()
+  if (doc) {
+    const docEl = document.createElement('div')
+    docEl.className = 'cm-ts-tooltip-doc'
+    docEl.textContent = doc
+    root.appendChild(docEl)
+  }
+
+  return root
 }
 
 const tsHover = hoverTooltip(
@@ -333,15 +441,12 @@ const tsHover = hoverTooltip(
       const info = await client.getQuickInfoAtPosition(pos)
       if (!info || info.displayParts.length === 0) return null
 
-      const text = quickInfoText(info)
       const end = pos + (info.length ?? 0)
       return {
         pos,
         end: end > pos ? end : pos,
         above: true,
-        create: () => ({
-          dom: renderTooltipDom(text, 'cm-ts-tooltip'),
-        }),
+        create: () => ({ dom: renderTooltipDom(info) }),
       }
     } catch (error) {
       logger.error('TypeScript hover failed', error)
@@ -400,12 +505,11 @@ async function showQuickInfoAtCursor(view: EditorView) {
     const pos = view.state.selection.main.head
     const info = await client.getQuickInfoAtPosition(pos)
     if (!info || info.displayParts.length === 0) return
-    const text = quickInfoText(info)
     view.dispatch({
       effects: showQuickInfo.of({
         pos,
         above: true,
-        create: () => ({ dom: renderTooltipDom(text, 'cm-ts-tooltip') }),
+        create: () => ({ dom: renderTooltipDom(info) }),
       }),
     })
   } catch (error) {

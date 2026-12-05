@@ -305,6 +305,15 @@ function symbolDisplay(parts: ts.SymbolDisplayPart[] | undefined) {
   return (parts ?? []).map((part) => ({ text: part.text }))
 }
 
+/**
+ * Like {@link symbolDisplay} but also keeps each part's TS semantic kind
+ * (e.g. 'keyword', 'typeName', 'functionName') so the hover tooltip can render
+ * syntax-highlighted type signatures instead of flat text.
+ */
+function quickInfoDisplay(parts: ts.SymbolDisplayPart[] | undefined) {
+  return (parts ?? []).map((part) => ({ text: part.text, kind: part.kind }))
+}
+
 /* ------------------------------ handlers ------------------------------ */
 
 function handle(method: string, params: unknown): unknown {
@@ -438,7 +447,7 @@ function handle(method: string, params: unknown): unknown {
       return {
         kind: info.kind,
         kindModifiers: info.kindModifiers,
-        displayParts: symbolDisplay(info.displayParts),
+        displayParts: quickInfoDisplay(info.displayParts),
         documentation: symbolDisplay(info.documentation),
         start: info.textSpan.start,
         length: info.textSpan.length,
