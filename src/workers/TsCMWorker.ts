@@ -244,11 +244,12 @@ const compilerOptions: ts.CompilerOptions = {
   skipLibCheck: true,
 }
 
-/** The tab size/indentation the editor uses (matches the CM `tabSize` facet) */
+// TS defaults give prettier-like spacing; override indent to match the editor
 const formatOptions: ts.FormatCodeSettings = {
+  ...ts.getDefaultFormatCodeSettings('\n'),
   tabSize: 2,
   indentSize: 2,
-  convertTabsToSpaces: true,
+  insertSpaceAfterOpeningAndBeforeClosingEmptyBraces: true,
 }
 
 /** 1378,1375: allow `await` on top level (parity with monaco) */
@@ -346,10 +347,7 @@ function handle(method: string, params: unknown): unknown {
       )
       const imports: Array<{ module: string; start: number; end: number }> = []
       const visit = (node: ts.Node): void => {
-        if (
-          ts.isImportDeclaration(node) ||
-          ts.isExportDeclaration(node)
-        ) {
+        if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
           const moduleSpecifier = node.moduleSpecifier
           if (moduleSpecifier && ts.isStringLiteral(moduleSpecifier)) {
             imports.push({
@@ -477,7 +475,10 @@ function handle(method: string, params: unknown): unknown {
       const { position } = params as { position: number }
       const info = getLanguageService().getRenameInfo(MAIN_FILE, position, {})
       if (!info.canRename) {
-        return { canRename: false, localizedErrorMessage: info.localizedErrorMessage }
+        return {
+          canRename: false,
+          localizedErrorMessage: info.localizedErrorMessage,
+        }
       }
       return {
         canRename: true,
@@ -543,7 +544,10 @@ function handle(method: string, params: unknown): unknown {
               : 'info'
         result.push({
           code: diagnostic.code,
-          message: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
+          message: ts.flattenDiagnosticMessageText(
+            diagnostic.messageText,
+            '\n',
+          ),
           severity,
           start: diagnostic.start,
           length: diagnostic.length ?? 0,
