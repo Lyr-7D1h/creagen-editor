@@ -114,12 +114,13 @@ const docVersionField = StateField.define<number>({
 })
 
 /** Map a TS script element kind to a CodeMirror completion type */
-function tsKindToCMType(kind: string): Completion['type'] {
+function tsKindToCMType(kind: string): string {
   switch (kind) {
     case 'method':
     case 'getter':
     case 'setter':
     case 'constructor':
+      return 'method'
     case 'function':
     case 'local function':
     case 'call':
@@ -162,6 +163,50 @@ function tsKindToCMType(kind: string): Completion['type'] {
 
 function tsKindLabel(kind: string): string {
   return kind || 'item'
+}
+
+/**
+ * TypeScript stamps each completion with a `sortText` whose leading two-digit
+ * preset encodes a relevance ordering: local declarations and members of the
+ * object you're typing on rank far above unrelated globals/keywords. CodeMirror
+ * orders completions by `boost` (added to its fuzzy-match score), so we convert
+ * that preset into a boost. Without this, when there's little/no typed text all
+ * entries tie and CodeMirror falls back to alphabetical order, scattering
+ * unrelated symbols above the properties/methods the user actually asked for.
+ *
+ * Presets (from typescript's SortText, lower = higher priority):
+ *   10 LocalDeclarationPriority · 11 LocationPriority · 12 OptionalMember
+ *   13 MemberDeclaredBySpreadAssignment · 14 SuggestedClassMembers
+ *   15 GlobalsOrKeywords · 16 AutoImportSuggestions · 17 ClassMemberSnippets
+ *   18 JavascriptIdentifiers
+ */
+const TS_SORT_PRESET_RANK: Record<string, number> = {
+  '10': 0, // local declarations – most relevant
+  '11': 0, // members of the object at the cursor
+  '12': 1,
+  '13': 1,
+  '14': 2,
+  '15': 3, // globals, keywords
+  '16': 4, // auto-imports
+  '17': 5,
+  '18': 5,
+}
+
+// Large enough that the TS relevance tier dominates CodeMirror's fuzzy-match
+// spread between tiers, yet within a tier the fuzzy match still decides.
+const TS_SORT_STEP = 10_000
+const TS_DEPRECATED_RANK = 9
+const TS_UNKNOWN_RANK = 6
+
+function tsCompletionBoost(sortText: string, index: number): number {
+  let rank = TS_SORT_PRESET_RANK[sortText.slice(0, 2)]
+  if (rank == null) {
+    // Deprecated completions are prefixed with "z" so they sort below all else.
+    rank = sortText.startsWith('z') ? TS_DEPRECATED_RANK : TS_UNKNOWN_RANK
+  }
+  // The index breaks ties within a tier, preserving TypeScript's own ordering
+  // when fuzzy matching can't tell completions apart (e.g. dot-triggered).
+  return -rank * TS_SORT_STEP - index
 }
 
 /** A completion entry with its auto-import metadata attached */
@@ -232,6 +277,13 @@ async function tsCompletionSource(
 ): Promise<CompletionResult | null> {
   try {
     const client = await getTsClient()
+    // The worker program trails the editor (the editor debounces doc syncs),
+    // so a completion requested right after typing would otherwise be
+    // computed against a stale document: positions shift and the response
+    // degrades to unrelated globals/keywords with the object's members
+    // missing entirely. Sync the current snapshot first (a no-op in the
+    // worker when nothing changed) so results always match the editor.
+    await client.setMainFile(context.state.doc.toString())
     const info = await client.getCompletionsAtPosition(context.pos)
     if (!info || info.entries.length === 0) return null
 
@@ -242,20 +294,13 @@ async function tsCompletionSource(
     // The first auto-import suggestion is prefetched so the import edit is
     // ready when the user picks it (port of the monaco provider behavior).
     let firstImport: OptionsEntry | null = null
+    // The first entry is the one selected when the popup opens, so its
+    // argument preview is prefetched too.
+    let firstMeta: AutoImportMeta | null = null
 
+    let index = 0
     for (const entry of info.entries) {
-      const moduleSpecifier = entry.data?.moduleSpecifier
-      const isImport = moduleSpecifier != null
-      if (!isImport || entry.data == null) {
-        options.push({
-          label: entry.name,
-          detail: tsKindLabel(entry.kind),
-          type: tsKindToCMType(entry.kind),
-          boost: 0,
-        })
-        continue
-      }
-
+      const boost = tsCompletionBoost(entry.sortText, index++)
       const meta: AutoImportMeta = {
         position: context.pos,
         version: context.state.field(docVersionField),
@@ -263,11 +308,32 @@ async function tsCompletionSource(
         source: entry.source,
         data: entry.data,
       }
+      if (firstMeta == null) firstMeta = meta
+
+      // Signature preview shown to the right of the list while this option
+      // is selected ("what arguments does it take?"); details are fetched
+      // on demand and cached.
+      const preview = () => completionInfoPreview(meta)
+
+      const moduleSpecifier = entry.data?.moduleSpecifier
+      const isImport = moduleSpecifier != null
+      const type = tsKindToCMType(entry.kind)
+      if (!isImport || entry.data == null) {
+        options.push({
+          label: entry.name,
+          detail: tsKindLabel(entry.kind),
+          type,
+          boost,
+          info: preview,
+        })
+        continue
+      }
       options.push({
         label: entry.name,
         detail: moduleSpecifier,
-        type: tsKindToCMType(entry.kind),
-        boost: -50, // auto-imports sort after local completions, like monaco
+        type,
+        boost, // auto-imports sort after local completions, like monaco
+        info: preview,
         apply: (view, _completion, from, to) =>
           applyAutoImport(view, entry, meta, from, to),
       })
@@ -278,6 +344,9 @@ async function tsCompletionSource(
 
     if (firstImport != null) {
       void getDetails(firstImport.meta)
+    }
+    if (firstMeta != null) {
+      void getDetails(firstMeta)
     }
 
     return { from: wordFrom, options, validFor: IDENT_RE }
@@ -432,6 +501,75 @@ function renderTooltipDom(info: TsHoverInfo): HTMLElement {
   }
 
   return root
+}
+
+/* --------------------------- completion preview ------------------------ */
+
+/**
+ * Pull just the parenthesized parameter list out of a TS signature so the
+ * preview answers "what arguments does this take?" without the return type
+ * or type-parameter noise. Nested parens (e.g. callbacks) are balanced and
+ * line breaks collapse to spaces. Falls back to the whole signature when
+ * there is no parameter list.
+ */
+function paramListParts(
+  parts: Array<{ text: string; kind?: string }>,
+): Array<{ text: string; kind?: string }> {
+  const start = parts.findIndex((part) => part.text === '(')
+  if (start === -1) {
+    return parts.filter((part) => part.kind !== 'lineBreak')
+  }
+
+  // The whole signature on one line: `(args): ReturnType`.
+  return parts
+    .slice(start)
+    .map((part) => (part.kind === 'lineBreak' ? { text: ' ' } : part))
+}
+
+/**
+ * Compact "what arguments does it take" preview shown to the right of the
+ * completion list while an option is selected. Reuses the hover signature
+ * colouring via the same `cm-ts-*` classes.
+ */
+function renderInfoDom(
+  parts: Array<{ text: string; kind?: string }>,
+): HTMLElement {
+  const root = document.createElement('div')
+  root.className = 'cm-ts-tooltip cm-ts-tooltip-info'
+  const sig = document.createElement('div')
+  sig.className = 'cm-ts-tooltip-sig'
+  for (const part of paramListParts(parts)) {
+    if (part.text === '') continue
+    const cls = partClass(part.kind)
+    if (cls != null) {
+      const span = document.createElement('span')
+      span.className = cls
+      span.textContent = part.text
+      sig.appendChild(span)
+    } else {
+      sig.appendChild(document.createTextNode(part.text))
+    }
+  }
+  root.appendChild(sig)
+  return root
+}
+
+/**
+ * Resolve the cached TS entry details for a completion and render its
+ * signature preview. Never throws to the UI — failures just hide the panel.
+ */
+function completionInfoPreview(
+  meta: AutoImportMeta,
+): Promise<HTMLElement | null> {
+  return getDetails(meta)
+    .then((details) => {
+      if (details == null || details.displayParts.length === 0) return null
+      return renderInfoDom(details.displayParts)
+    })
+    .catch((error) => {
+      logger.error('Failed to render completion preview', error)
+      return null
+    })
 }
 
 const tsHover = hoverTooltip(
@@ -621,7 +759,13 @@ export function tsLanguageSupport(): Extension {
   return [
     popupExtension(),
     docVersionField,
-    autocompletion({ override: [tsCompletionSource] }),
+    autocompletion({
+      override: [tsCompletionSource],
+      optionClass: (completion) =>
+        completion.type === 'method' || completion.type === 'property'
+          ? `cm-ts-kind-${completion.type}`
+          : '',
+    }),
     linter(tsLinter, { delay: 400 }),
     lintGutter(),
     tsHover,

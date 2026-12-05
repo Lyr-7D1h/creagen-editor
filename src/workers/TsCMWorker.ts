@@ -307,8 +307,9 @@ function symbolDisplay(parts: ts.SymbolDisplayPart[] | undefined) {
 
 /**
  * Like {@link symbolDisplay} but also keeps each part's TS semantic kind
- * (e.g. 'keyword', 'typeName', 'functionName') so the hover tooltip can render
- * syntax-highlighted type signatures instead of flat text.
+ * (e.g. 'keyword', 'typeName', 'functionName') so hover tooltips and the
+ * completion signature preview can render syntax-highlighted text instead
+ * of flat text.
  */
 function quickInfoDisplay(parts: ts.SymbolDisplayPart[] | undefined) {
   return (parts ?? []).map((part) => ({ text: part.text, kind: part.kind }))
@@ -320,6 +321,7 @@ function handle(method: string, params: unknown): unknown {
   switch (method) {
     case 'setMainFile': {
       const { content } = params as { content: string }
+      if (content === mainContent) return undefined
       mainContent = content
       mainVersion++
       return undefined
@@ -418,7 +420,7 @@ function handle(method: string, params: unknown): unknown {
           name: details.name,
           kind: details.kind,
           kindModifiers: details.kindModifiers,
-          displayParts: symbolDisplay(details.displayParts),
+          displayParts: quickInfoDisplay(details.displayParts),
           documentation: symbolDisplay(details.documentation),
           source: details.source,
           codeActions: details.codeActions?.map((action) => ({

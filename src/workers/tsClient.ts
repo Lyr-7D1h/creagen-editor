@@ -44,7 +44,7 @@ export interface TsCompletionEntryDetails {
   name: string
   kind: string
   kindModifiers: string
-  displayParts: Array<{ text: string }>
+  displayParts: Array<{ text: string; kind?: string }>
   documentation: Array<{ text: string }>
   source?: string
   codeActions?: Array<{ description: string; changes: TsCodeActionChange[] }>

@@ -41,7 +41,12 @@
   cursor: pointer;
 }
 .cm-context-item:hover {
-  background: var(--color-bg-hover);
+  /* tint of the popup background instead of the accent hover */
+  background: color-mix(
+    in srgb,
+    var(--color-surface) 90%,
+    var(--color-text-primary) 10%
+  );
 }
 .cm-context-hint {
   color: var(--color-text-disabled);
@@ -80,7 +85,12 @@
   cursor: pointer;
 }
 .cm-peek-row:hover {
-  background: var(--color-bg-hover);
+  /* tint of the popup background instead of the accent hover */
+  background: color-mix(
+    in srgb,
+    var(--color-surface) 90%,
+    var(--color-text-primary) 10%
+  );
 }
 .cm-peek-row.cm-peek-external {
   color: var(--color-text-secondary);

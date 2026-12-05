@@ -190,6 +190,15 @@ function tsTooltipTheme(dark: boolean) {
       whiteSpace: 'pre-wrap',
       overflowWrap: 'break-word',
     },
+    // Compact completion argument preview: single clipped line.
+    '.cm-ts-tooltip-info': {
+      maxWidth: '320px',
+    },
+    '.cm-ts-tooltip-info .cm-ts-tooltip-sig': {
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+    },
     '.cm-ts-tooltip-overloads': {
       maxHeight: '220px',
       overflowY: 'auto',
@@ -216,6 +225,21 @@ function tsTooltipTheme(dark: boolean) {
     '.cm-ts-tooltip .cm-ts-lt': { color: dark ? '#9cdcfe' : '#0451a5' },
     '.cm-ts-tooltip .cm-ts-num': { color: dark ? '#b5cea8' : '#098658' },
     '.cm-ts-tooltip .cm-ts-punct': { color: dark ? '#d4d4d4' : '#383a42' },
+    // The kind is conveyed by the coloured detail text; hide the empty icon slot.
+    '.cm-completionIcon-method, .cm-completionIcon-property': {
+      display: 'none',
+    },
+    '.cm-tooltip-autocomplete li.cm-ts-kind-method .cm-completionLabel': {
+      color: dark ? '#3794ff' : '#005fb8',
+    },
+    '.cm-tooltip-autocomplete li.cm-ts-kind-property .cm-completionLabel': {
+      color: dark ? '#f97583' : '#a1260d',
+    },
+    // Muted VS Code-like tint so kind-coloured labels stay readable.
+    '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+      backgroundColor: dark ? '#04395e' : '#d4e5f9',
+      color: text,
+    },
   }
 }
 
