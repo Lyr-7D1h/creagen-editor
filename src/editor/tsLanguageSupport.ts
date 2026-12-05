@@ -6,10 +6,10 @@ import {
 } from '@codemirror/autocomplete'
 import { linter, lintGutter, type LintSource } from '@codemirror/lint'
 import {
-  type ChangeSpec,
-  type Extension,
   StateEffect,
   StateField,
+  type ChangeSpec,
+  type Extension,
 } from '@codemirror/state'
 import {
   EditorView,
@@ -28,6 +28,19 @@ import {
   type TsCompletionEntryDetails,
   type TsFormattingEdit,
 } from '../workers/tsClient'
+import {
+  canCopy,
+  canCut,
+  canPaste,
+  runCopy,
+  runCut,
+  runPaste,
+  showContextMenu,
+  type ContextMenuGroup,
+} from './contextMenu'
+import { findReferences, peekDefinition } from './peekPanel'
+import { popupExtension } from './popup'
+import { renameSymbol } from './rename'
 
 const logger = createContextLogger('ts-language-support')
 
@@ -340,7 +353,10 @@ const tsHover = hoverTooltip(
 
 /* --------------------------- go to definition ------------------------- */
 
-async function goToDefinition(view: EditorView, position?: number) {
+export async function goToDefinition(
+  view: EditorView,
+  position?: number,
+): Promise<void> {
   try {
     const client = await getTsClient()
     const definitions = await client.getDefinitionAtPosition(
@@ -417,19 +433,89 @@ export async function formatDocument(view: EditorView): Promise<void> {
 
 /* ------------------------------- keymap ------------------------------- */
 
+function buildContextMenuGroups(): ContextMenuGroup[] {
+  return [
+    [
+      {
+        label: 'Copy',
+        keyHint: 'Ctrl-C',
+        run: (view) => {
+          if (canCopy(view)) void runCopy(view)
+        },
+      },
+      {
+        label: 'Cut',
+        keyHint: 'Ctrl-X',
+        run: (view) => {
+          if (canCut(view)) void runCut(view)
+        },
+      },
+      {
+        label: 'Paste',
+        keyHint: 'Ctrl-V',
+        run: (view) => {
+          if (canPaste()) void runPaste(view)
+        },
+      },
+    ],
+    [
+      {
+        label: 'Go to Definition',
+        keyHint: 'F12',
+        run: (view) => void goToDefinition(view),
+      },
+      { label: 'Peek Definition', run: (view) => void peekDefinition(view) },
+      {
+        label: 'Find All References',
+        keyHint: 'Shift-F12',
+        run: (view) => void findReferences(view),
+      },
+      {
+        label: 'Rename Symbol',
+        keyHint: 'F2',
+        run: (view) => void renameSymbol(view),
+      },
+    ],
+    [
+      {
+        label: 'Format Document',
+        keyHint: 'Ctrl-Shift-Alt-F',
+        run: (view) => void formatDocument(view),
+      },
+    ],
+  ]
+}
+
+function openContextMenuAt(view: EditorView, pos: number): void {
+  showContextMenu(view, buildContextMenuGroups(), pos)
+}
+
 const tsKeymap: Array<{
   key: string
   run: (view: EditorView) => boolean
 }> = [
   { key: 'F12', run: (view) => (void goToDefinition(view), true) },
+  {
+    key: 'Shift-F12',
+    run: (view) => (void findReferences(view), true),
+  },
+  { key: 'F2', run: (view) => (void renameSymbol(view), true) },
+  {
+    key: 'Shift-F10',
+    run: (view) => (
+      openContextMenuAt(view, view.state.selection.main.head),
+      true
+    ),
+  },
   { key: 'Alt-F1', run: (view) => (void showQuickInfoAtCursor(view), true) },
-  { key: 'Shift-Alt-f', run: (view) => (void formatDocument(view), true) },
+  { key: 'Ctrl-Shift-Alt-F', run: (view) => (void formatDocument(view), true) },
 ]
 
 /* ------------------------------ extensions ---------------------------- */
 
 export function tsLanguageSupport(): Extension {
   return [
+    popupExtension(),
     docVersionField,
     autocompletion({ override: [tsCompletionSource] }),
     linter(tsLinter, { delay: 400 }),
@@ -438,6 +524,13 @@ export function tsLanguageSupport(): Extension {
     quickInfoField,
     keymap.of(tsKeymap),
     EditorView.domEventHandlers({
+      contextmenu: (event, view) => {
+        event.preventDefault()
+        const pos = view.posAtCoords({ x: event.clientX, y: event.clientY })
+        if (pos == null) return true
+        openContextMenuAt(view, pos)
+        return true
+      },
       click: (event, view) => {
         if (!(event.ctrlKey || event.metaKey)) return false
         if (event.altKey || event.shiftKey) return false
