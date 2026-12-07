@@ -274,16 +274,19 @@ function applyAutoImport(
 
 async function tsCompletionSource(
   context: CompletionContext,
+  clientOverride?: TsClient,
 ): Promise<CompletionResult | null> {
   try {
-    const client = await getTsClient()
-    // The worker program trails the editor (the editor debounces doc syncs),
-    // so a completion requested right after typing would otherwise be
-    // computed against a stale document: positions shift and the response
-    // degrades to unrelated globals/keywords with the object's members
-    // missing entirely. Sync the current snapshot first (a no-op in the
-    // worker when nothing changed) so results always match the editor.
-    await client.setMainFile(context.state.doc.toString())
+    const client = clientOverride ?? (await getTsClient())
+    if (clientOverride == null) {
+      // The worker program trails the editor (the editor debounces doc syncs),
+      // so a completion requested right after typing would otherwise be
+      // computed against a stale document: positions shift and the response
+      // degrades to unrelated globals/keywords with the object's members
+      // missing entirely. Sync the current snapshot first (a no-op in the
+      // worker when nothing changed) so results always match the editor.
+      await client.setMainFile(context.state.doc.toString())
+    }
     const info = await client.getCompletionsAtPosition(context.pos)
     if (!info || info.entries.length === 0) return null
 
@@ -352,6 +355,58 @@ async function tsCompletionSource(
     return { from: wordFrom, options, validFor: IDENT_RE }
   } catch (error) {
     logger.error('TypeScript completion failed', error)
+    return null
+  }
+}
+
+/* --------------------- argument literal options ------------------------ */
+
+/**
+ * Build the completion result for a set of literal argument values. String
+ * labels include the surrounding quotes so the completion reliably matches
+ * while the user is inside a partially-typed string literal, and the default
+ * apply (replace [from, cursor] with the label) yields the full `"value"`
+ * argument. Booleans, number literals and enum members apply unquoted.
+ */
+function buildArgumentOptionsResult(arg: TsArgumentOptions): CompletionResult {
+  return {
+    from: arg.from,
+    options: arg.options.map((option: TsArgumentOption) => ({
+      label: option.kind === 'string' ? `"${option.value}"` : option.value,
+      type: 'type',
+    })),
+    // Keep the popup open while the user types an opening quote, word
+    // characters, and hyphens (for "range-slider").
+    validFor: /["\w-]/,
+  }
+}
+
+/**
+ * Completion source that offers the literal values a call argument can take
+ * (string literal unions, booleans, enum members) for any function or method
+ * call. The worker resolves the parameter under the cursor against the real
+ * program and returns its literal options; when the cursor isn't editing a
+ * string/empty argument slot (or the parameter has no enumerable literals) it
+ * delegates to the genuine TypeScript completion source. A single wrapping
+ * source avoids duplicate literal completions that TypeScript would also emit
+ * in empty argument slots.
+ *
+ * The worker document is synced once here and reused by the fallback so the
+ * whole request is computed against the same snapshot.
+ */
+async function combinedCompletionSource(
+  context: CompletionContext,
+): Promise<CompletionResult | null> {
+  try {
+    const client = await getTsClient()
+    await client.setMainFile(context.state.doc.toString())
+    const arg = await client.getArgumentOptions(context.pos)
+    if (arg != null && arg.options.length > 0) {
+      return buildArgumentOptionsResult(arg)
+    }
+    return tsCompletionSource(context, client)
+  } catch (error) {
+    logger.error('Argument completion failed', error)
     return null
   }
 }
@@ -760,7 +815,7 @@ export function tsLanguageSupport(): Extension {
     popupExtension(),
     docVersionField,
     autocompletion({
-      override: [tsCompletionSource],
+      override: [combinedCompletionSource],
       optionClass: (completion) =>
         completion.type === 'method' || completion.type === 'property'
           ? `cm-ts-kind-${completion.type}`

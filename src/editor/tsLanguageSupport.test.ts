@@ -24,6 +24,7 @@ function mockClient(overrides: Record<string, unknown> = {}) {
       entries: [] as TsCompletionInfo['entries'],
     }),
     getCompletionEntryDetails: vi.fn().mockResolvedValue(undefined),
+    getArgumentOptions: vi.fn().mockResolvedValue(undefined),
     getDiagnostics: vi.fn().mockResolvedValue([]),
     ...overrides,
   }

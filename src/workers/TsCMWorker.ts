@@ -315,6 +315,173 @@ function quickInfoDisplay(parts: ts.SymbolDisplayPart[] | undefined) {
   return (parts ?? []).map((part) => ({ text: part.text, kind: part.kind }))
 }
 
+/* -------------------- argument literal options ------------------------- */
+
+/**
+ * Literal values a call argument may take (string literal unions, booleans,
+ * number literals, enum members), for the argument slot under `position`.
+ *
+ * Works for any function or method: the innermost call around the cursor is
+ * resolved against the current program, the parameter matching the argument
+ * slot is looked up, and its type is decomposed into literal values across all
+ * overloads. Returns `null` when the cursor isn't editing a string or empty
+ * argument slot, or the parameter has no enumerable literals.
+ */
+function argumentOptions(
+  position: number,
+): { from: number; options: Array<{ kind: string; value: string }> } | null {
+  const program = getLanguageService().getProgram()
+  if (!program || mainContent == null) return null
+  const sourceFile = program.getSourceFile(MAIN_FILE)
+  if (!sourceFile) return null
+  const checker = program.getTypeChecker()
+
+  // Innermost call whose argument region contains the position. Later (deeper)
+  // matches overwrite earlier ones, so nested calls win.
+  let call: ts.CallExpression | null = null
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      position >= node.expression.end &&
+      position < node.end
+    ) {
+      call = node
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sourceFile)
+  if (!call) return null
+
+  const args = call.arguments
+  // Slot index at the cursor: commas leave trailing holes, so count the
+  // arguments before the cursor like tsserver's signature-help argumentIndex.
+  let index = 0
+  for (const arg of args) {
+    if (position < arg.getStart(sourceFile)) break
+    if (position <= arg.end) break
+    index++
+  }
+
+  // Only string slots (typed or unterminated) and empty slots are completed
+  // with literal values; anywhere else (identifiers, objects, arrows, ...) the
+  // regular TypeScript completion is the better fit.
+  const arg = args[index]
+  const inString =
+    arg != null &&
+    ts.isStringLiteral(arg) &&
+    position >= arg.getStart(sourceFile) &&
+    position <= arg.end + 1
+  const inGap =
+    arg == null || position <= arg.getStart(sourceFile) || position > arg.end
+  if (!inString && !inGap) return null
+  // A trailing hole only counts as an empty slot when a comma already separates
+  // it from the previous argument; otherwise the cursor is just past a
+  // finished argument and normal completion applies.
+  if (
+    index >= args.length &&
+    args.length > 0 &&
+    !mainContent.slice(args[args.length - 1].end, position).includes(',')
+  ) {
+    return null
+  }
+
+  // Collect the literal values from every overload for the same parameter, so
+  // e.g. `useParam(|)` offers all overloaded type strings, not just the one TS
+  // would resolve first.
+  const options: Array<{ kind: string; value: string }> = []
+  const seen = new Set<string>()
+  const signatures = checker
+    .getTypeAtLocation(call.expression)
+    .getCallSignatures()
+  for (const signature of signatures) {
+    const params = signature.getParameters()
+    if (params.length === 0) continue
+    const param = params[Math.min(index, params.length - 1)]
+    collectLiteralOptions(
+      checker.getTypeOfSymbolAtLocation(param, call),
+      options,
+      seen,
+    )
+  }
+  if (options.length === 0) return null
+
+  const from =
+    inString && arg != null
+      ? arg.getStart(sourceFile)
+      : argumentSlotStart(call, index, position)
+  return { from, options }
+}
+
+/**
+ * Start of the empty slot at `index` (right after `(` / `,`, skipping
+ * whitespace) — the span the completion replaces.
+ */
+function argumentSlotStart(
+  call: ts.CallExpression,
+  index: number,
+  position: number,
+): number {
+  const args = call.arguments
+  let start: number
+  if (args.length === 0) {
+    start = call.expression.end + 1
+  } else if (index >= args.length) {
+    start = args[args.length - 1].end
+  } else if (index === 0) {
+    start = call.expression.end + 1
+  } else {
+    start = args[index - 1].end
+  }
+  while (start < position && /\s/.test(mainContent[start] ?? '')) start++
+  return start
+}
+
+/**
+ * Append the literal values of a type (unions are flattened) to `out`, keeping
+ * `seen` free of duplicates. Mirrors how tsserver suggests literal completions
+ * in argument positions.
+ */
+function collectLiteralOptions(
+  type: ts.Type | undefined,
+  out: Array<{ kind: string; value: string }>,
+  seen: Set<string>,
+): void {
+  if (!type) return
+  if (type.isUnion()) {
+    for (const member of type.types) {
+      collectLiteralOptions(member, out, seen)
+    }
+    return
+  }
+  const flags = type.flags
+  let kind: string | null = null
+  let values: string[] = []
+  if (flags & ts.TypeFlags.StringLiteral) {
+    kind = 'string'
+    values = [type.value]
+  } else if (flags & ts.TypeFlags.NumberLiteral) {
+    kind = 'number'
+    values = [String(type.value)]
+  } else if (flags & ts.TypeFlags.BooleanLiteral) {
+    // `boolean` itself is a union of these two literals in current TS.
+    kind = 'boolean'
+    values = [type.intrinsicName === 'false' ? 'false' : 'true']
+  } else if (flags & ts.TypeFlags.Boolean) {
+    kind = 'boolean'
+    values = ['true', 'false']
+  } else if (flags & (ts.TypeFlags.EnumLiteral | ts.TypeFlags.Enum)) {
+    kind = 'enum'
+    values = [type.value ?? type.symbol?.name]
+  }
+  if (kind == null) return
+  for (const value of values) {
+    const key = `${kind}\u0000${value}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({ kind, value })
+  }
+}
+
 /* ------------------------------ handlers ------------------------------ */
 
 function handle(method: string, params: unknown): unknown {
@@ -454,6 +621,11 @@ function handle(method: string, params: unknown): unknown {
         start: info.textSpan.start,
         length: info.textSpan.length,
       }
+    }
+
+    case 'getArgumentOptions': {
+      const { position } = params as { position: number }
+      return argumentOptions(position)
     }
 
     case 'getDefinitionAtPosition': {

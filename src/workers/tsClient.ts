@@ -59,6 +59,19 @@ export interface TsQuickInfo {
   length?: number
 }
 
+export interface TsArgumentOption {
+  /** 'string' | 'boolean' | 'number' | 'enum' */
+  kind: string
+  /** Raw literal value, e.g. 'range-slider', 'true', 'Bold' */
+  value: string
+}
+
+export interface TsArgumentOptions {
+  /** Document offset the completion should replace (opening quote / slot start) */
+  from: number
+  options: TsArgumentOption[]
+}
+
 export interface TsDiagnostic {
   code: number
   message: string
@@ -119,6 +132,7 @@ export interface TsClient {
     data?: ts.CompletionEntryData,
   ): Promise<TsCompletionEntryDetails | undefined>
   getQuickInfoAtPosition(position: number): Promise<TsQuickInfo | undefined>
+  getArgumentOptions(position: number): Promise<TsArgumentOptions | undefined>
   getDefinitionAtPosition(position: number): Promise<TsDefinition[] | undefined>
   getReferencesAtPosition(position: number): Promise<TsReference[] | undefined>
   getRenameInfo(position: number): Promise<TsRenameInfo | undefined>
@@ -265,6 +279,9 @@ function createClient(): TsClient {
     },
     getQuickInfoAtPosition(position) {
       return post('getQuickInfoAtPosition', { position })
+    },
+    getArgumentOptions(position) {
+      return post('getArgumentOptions', { position })
     },
     getDefinitionAtPosition(position) {
       return post('getDefinitionAtPosition', { position })
